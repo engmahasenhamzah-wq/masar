@@ -8,6 +8,27 @@
       "when": 1788785580464,
       "tag": "0000_initial_users",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1793136749882,
+      "tag": "0001_magenta_trish_tilby",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1793136886693,
+      "tag": "0002_massive_iceman",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1793137800506,
+      "tag": "0003_flippant_wilson_fisk",
+      "breakpoints": true
     }
   ]
 }

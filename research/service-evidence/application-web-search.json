@@ -1,0 +1,21 @@
+{
+  "status": 200,
+  "reply": "**اسم الصفحة:** PISA Released Units  \n**الرابط:** https://pisa2022-questions.oecd.org/  \n**الوصف:** صفحة OECD الرسمية لوحدات أسئلة PISA 2022 المنشورة، وتتيح عرضها بلغات متعددة. ([pisa2022-questions.oecd.org](https://pisa2022-questions.oecd.org/))",
+  "model": "gpt-6.1-sol",
+  "sources": [
+    {
+      "id": "W1",
+      "title": "PISA Released Units",
+      "url": "https://pisa2022-questions.oecd.org/",
+      "publisher": "pisa2022-questions.oecd.org",
+      "kind": "بحث الويب"
+    }
+  ],
+  "webUsed": true,
+  "warnings": [],
+  "elapsedMs": 7745,
+  "tools": [
+    "شرح رياضي",
+    "بحث الويب المدمج"
+  ]
+}

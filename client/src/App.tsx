@@ -14,6 +14,7 @@ import Auth from "@/pages/Auth";
 import Feedback from "@/pages/Feedback";
 import TeacherDashboard from "@/pages/TeacherDashboard";
 import AdminDashboard from "@/pages/AdminDashboard";
+import Sources from "@/pages/Sources";
 
 function Router() {
   return (
@@ -24,6 +25,7 @@ function Router() {
       <Route path="/results" component={Results} />
       <Route path="/rooms" component={Rooms} />
       <Route path="/assistant" component={Assistant} />
+      <Route path="/sources" component={Sources} />
       <Route path="/login" component={Auth} />
       <Route path="/feedback" component={Feedback} />
       <Route path="/teacher" component={TeacherDashboard} />

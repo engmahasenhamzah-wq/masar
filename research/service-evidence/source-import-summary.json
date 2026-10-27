@@ -1,0 +1,128 @@
+{
+  "checkedAt": "2026-10-27T22:02:47.946Z",
+  "status": 200,
+  "coverage": {
+    "sources": 139,
+    "verified2026": 11,
+    "grades": 12,
+    "indexed": 4,
+    "unreadable": 57,
+    "gradeCoverage": [
+      {
+        "grade": "1",
+        "sources": 8,
+        "indexed": 1,
+        "verified2026": 1
+      },
+      {
+        "grade": "2",
+        "sources": 9,
+        "indexed": 0,
+        "verified2026": 2
+      },
+      {
+        "grade": "3",
+        "sources": 6,
+        "indexed": 0,
+        "verified2026": 0
+      },
+      {
+        "grade": "4",
+        "sources": 9,
+        "indexed": 0,
+        "verified2026": 1
+      },
+      {
+        "grade": "5",
+        "sources": 9,
+        "indexed": 0,
+        "verified2026": 1
+      },
+      {
+        "grade": "6",
+        "sources": 8,
+        "indexed": 0,
+        "verified2026": 1
+      },
+      {
+        "grade": "7",
+        "sources": 8,
+        "indexed": 1,
+        "verified2026": 0
+      },
+      {
+        "grade": "8",
+        "sources": 11,
+        "indexed": 0,
+        "verified2026": 0
+      },
+      {
+        "grade": "9",
+        "sources": 10,
+        "indexed": 0,
+        "verified2026": 1
+      },
+      {
+        "grade": "10",
+        "sources": 8,
+        "indexed": 1,
+        "verified2026": 1
+      },
+      {
+        "grade": "11",
+        "sources": 11,
+        "indexed": 0,
+        "verified2026": 1
+      },
+      {
+        "grade": "12",
+        "sources": 13,
+        "indexed": 0,
+        "verified2026": 2
+      }
+    ],
+    "notice": "هذا حصر للمصادر الموجودة، وليس إثباتًا لاكتمال جميع النماذج أو طبعة موحدة لعام ٢٠٢٦. سنة الطبعة تُعرض كما وثقتها الوثيقة؛ لا تساوي بالضرورة العام الدراسي."
+  },
+  "automaticSync": {
+    "status": "partial",
+    "lastSuccessAt": "2026-10-27T22:01:38.000Z",
+    "scheduleRegistered": false,
+    "lastRun": {
+      "id": "e627de31-97fc-4aea-8cb6-8ababe21c67f",
+      "status": "partial",
+      "triggerKind": "initial-task",
+      "foundCount": 136,
+      "indexedCount": 3,
+      "failedCount": 57,
+      "note": "فُهرست 3 مصادر في هذه الدفعة، وتعذرت 57 ملفات/روابط. لا تعني هذه الدفعة اكتمال جميع كتب ٢٠٢٦ أو النماذج. اكتشاف الفهارس لم يُنفذ في هذه الدفعة.",
+      "startedAt": "2026-10-27T21:52:53.000Z",
+      "finishedAt": "2026-10-27T22:01:38.000Z"
+    }
+  },
+  "indexedSources": [
+    {
+      "id": "src-aa809adc6b12705f7fc54362",
+      "title": "OECD — وحدات أسئلة PISA 2022 المنشورة",
+      "grade": "",
+      "url": "https://pisa2022-questions.oecd.org/"
+    },
+    {
+      "id": "src-15fbd2cf1bac488c152ce0a9",
+      "title": "الرياضيات — الصف الأول، كتاب التمارين المرتبط بالفصل الدراسي الثاني",
+      "grade": "1",
+      "url": "https://nccd.gov.jo/EBV4.0/Root_Storage/AR/Math/2025/G01/2/MT01/WB/MA.01.WB2-reprint.pdf"
+    },
+    {
+      "id": "src-faea8ab705ae38dd3fbc0914",
+      "title": "الرياضيات — كتاب التمارين، الصف العاشر، الفصل الدراسي الأول",
+      "grade": "10",
+      "url": "https://nccd.gov.jo/EBV4.0/Root_Storage/AR/2026-2027%20book/Math/G10/1/WB/2026_MT10_WB1.pdf"
+    },
+    {
+      "id": "src-bb5da4d045a9764fb7b59dc3",
+      "title": "الرياضيات: الصف السابع — كتاب التمارين، الفصل الدراسي الأول",
+      "grade": "7",
+      "url": "https://nccd.gov.jo/EBV4.0/Root_Storage/AR/2026-2027%20book/Math/G7/1/WB/2026_MT07_WB1.pdf"
+    }
+  ]
+}

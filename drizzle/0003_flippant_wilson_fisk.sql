@@ -1,0 +1,3 @@
+ALTER TABLE `source_passages` ADD `locationKind` enum('pdf','web') DEFAULT 'web' NOT NULL;--> statement-breakpoint
+ALTER TABLE `source_passages` ADD CONSTRAINT `source_passages_sourceId_learning_sources_id_fk` FOREIGN KEY (`sourceId`) REFERENCES `learning_sources`(`id`) ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX `source_passages_source_id_idx` ON `source_passages` (`sourceId`);

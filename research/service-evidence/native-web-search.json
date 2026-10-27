@@ -1,0 +1,56 @@
+{
+  "status": 200,
+  "elapsedMs": 7412,
+  "result": {
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "**اسم الصفحة:** OECD – PISA Released Units  \n**الرابط الفعلي:** https://pisa2022-questions.oecd.org/  \n**الوصف:** صفحة رسمية عامة من OECD تتيح وحدات أسئلة رياضيات منشورة من اختبار PISA 2022 بالإنجليزية والفرنسية والإسبانية. ([pisa2022-questions.oecd.org](https://pisa2022-questions.oecd.org/))",
+          "metadata": {
+            "annotations": [
+              {
+                "type": "url_citation",
+                "url_citation": {
+                  "title": "OECD - PISA Released Units",
+                  "url": "https://pisa2022-questions.oecd.org/"
+                }
+              }
+            ],
+            "source_citations": [
+              {
+                "start_index": 224,
+                "end_index": 293,
+                "segment_text": "([pisa2022-questions.oecd.org](https://pisa2022-questions.oecd.org/))",
+                "annotation_indices": [
+                  0
+                ]
+              }
+            ]
+          }
+        },
+        "finish_reason": "stop"
+      }
+    ],
+    "created": 1793136658,
+    "id": "resp_0d10dcbc0bb043ad006ae1181229c88195a46782616d916007",
+    "model": "gpt-6.1-sol",
+    "object": "chat.completion",
+    "system_fingerprint": "",
+    "usage": {
+      "completion_tokens": 147,
+      "completion_tokens_details": {
+        "reasoning_tokens": 60,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      },
+      "prompt_tokens": 4779,
+      "prompt_tokens_details": {
+        "cache_creation_input_tokens": 4342
+      },
+      "total_tokens": 9268,
+      "traffic_type": "provisioned_throughput"
+    }
+  }
+}

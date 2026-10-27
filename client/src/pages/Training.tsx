@@ -20,6 +20,8 @@ import {
 } from "@/components/masar/SiteFrame";
 import { questionCategoryLabels, useMasar } from "@/contexts/MasarContext";
 import type { QuestionCategory } from "@/lib/masar";
+import SourceLibrary from "@/components/masar/SourceLibrary";
+import "@/styles/sources.css";
 
 const officialTracks: {
   category: QuestionCategory;
@@ -29,18 +31,19 @@ const officialTracks: {
   {
     category: "international",
     Icon: Globe2,
-    summary: "تُضاف من المعلم مع اسم المصدر وتفاصيله قبل إتاحتها للطلبة.",
+    summary: "يجمع النظام النماذج الرسمية المنشورة تلقائيًا مع ناشرها ومرجعها.",
   },
   {
     category: "pisa",
     Icon: Lightbulb,
     summary:
-      "أسئلة التفكير والتطبيق اليومي لا تُنسب إلى PISA إلا بعد إدخال مرجع موثّق.",
+      "مراجع PISA المنشورة تلقائيًا؛ لا يُنسب تدريب عام إلى PISA بلا سند.",
   },
   {
     category: "jordan",
     Icon: GraduationCap,
-    summary: "أضف الصف والوحدة والدرس، ثم اربط السؤال بمصدره المعتمد.",
+    summary:
+      "فهرسة المنهاج حسب الصف والفصل، مع سنة الطبعة الحقيقية وحالة قراءة كل مصدر.",
   },
 ];
 
@@ -83,7 +86,7 @@ function ConnectionStateDemo() {
       {status === "offline" && (
         <div className="error-message" role="alert">
           <strong>تعذّر الاتصال بخدمة المحتوى.</strong> هذه حالة محاكاة فقط؛ لا
-          يوجد خادم متصل في النموذج.
+          تعكس حالة الخادم الفعلية. تعرض مكتبة المصادر حالة اتصال حقيقية.
         </div>
       )}
       {status === "idle" && (
@@ -282,7 +285,9 @@ export default function Training() {
                   )}
                 </div>
                 <span className="tag">
-                  {items.length ? `${items.length} سؤال` : "بانتظار المحتوى"}
+                  {items.length
+                    ? `${items.length} سؤال محلي`
+                    : "المراجع في المكتبة"}
                 </span>
                 {items.length > 0 && (
                   <div
@@ -315,6 +320,29 @@ export default function Training() {
             );
           })}
         </div>
+
+        <section
+          className="section-block"
+          aria-labelledby="automatic-library-title"
+        >
+          <div className="section-heading">
+            <div>
+              <div className="eyebrow">
+                <span className="eyebrow-line" /> إدراج النظام التلقائي
+              </div>
+              <h2 id="automatic-library-title">المنهاج والنماذج من مصادرها</h2>
+            </div>
+            <Link href="/sources" className="arrow-link">
+              فتح المكتبة كاملة
+            </Link>
+          </div>
+          <p className="form-help">
+            هذه مراجع حقيقية مسجلة ومفهرسة من الخادم، وليست أسئلة مولّدة منسوبة
+            للكتاب. استكشف المصدر في المساعد؛ تبقى أسئلة المعلم وإضافاته
+            اختيارية ومستقلة.
+          </p>
+          <SourceLibrary compact />
+        </section>
 
         <ConnectionStateDemo />
 

@@ -17,6 +17,7 @@ import {
   UserCog,
 } from "lucide-react";
 import { PageHeading, SiteFrame } from "@/components/masar/SiteFrame";
+import LiveServiceState from "@/components/masar/LiveServiceState";
 import { questionCategoryLabels, useMasar } from "@/contexts/MasarContext";
 
 const tabs = [
@@ -437,18 +438,22 @@ export default function AdminDashboard() {
 
         {tab === "ai" && (
           <section className="card-stack" style={{ marginTop: "1rem" }}>
+            <LiveServiceState />
             <div className="surface-card">
               <div className="learning-meta">
                 <span className="track-icon">
                   <Bot size={20} />
                 </span>
-                <span className="tag is-sand">الخدمة غير موصولة</span>
+                <span className="tag is-sand">
+                  إعداد مزود إضافي · معاينة فقط
+                </span>
               </div>
               <h2 style={{ margin: ".8rem 0 .2rem" }}>
-                اختيار مزود مساعد مسار
+                مساحة خدمات API إضافية
               </h2>
               <p style={{ color: "var(--muted)" }}>
-                يغيّر الخيار واجهة المعاينة فقط؛ لا تُرسل أي استدعاءات API.
+                المساعد الحقيقي يستخدم المزود المعروض أعلاه. هذا الخيار توضيحي
+                لخدمة إضافية ولا يغير خدمة الخادم من لوحة عامة.
               </p>
               <div className="form-field">
                 <label htmlFor="ai-provider">مزود الخدمة</label>
@@ -463,8 +468,8 @@ export default function AdminDashboard() {
                   }}
                 >
                   <option>غير موصول</option>
-                  <option>Manus AI — يتطلب خادمًا</option>
-                  <option>واجهة API متوافقة — يتطلب خادمًا</option>
+                  <option>خدمة إضافية متوافقة — تتطلب صلاحيات خادم</option>
+                  <option>مصدر API إضافي — يتطلب إعدادًا آمنًا</option>
                   <option>مزود مخصص — يتطلب إعدادًا آمنًا</option>
                 </select>
               </div>
@@ -473,14 +478,15 @@ export default function AdminDashboard() {
               <KeyRound size={18} />
               <p>
                 <strong>مفاتيح API:</strong> غير موجودة في هذه الواجهة. تُحفظ في
-                أسرار الخادم عند تفعيله ولا تُعرض في المتصفح.
+                أسرار الخادم ولا تُعرض في المتصفح.
               </p>
             </div>
             <div className="surface-card">
               <h2>مصادر المساعد</h2>
               <p style={{ color: "var(--muted)" }}>
-                على المساعد أن يجيب من مصادر مضافة، ويذكر اسم المصدر أو الوحدة،
-                ويصرّح بوضوح عندما لا يجد إجابة موثقة.
+                يجمع النظام المصادر تلقائيًا، ويستخدم المساعد البحث العام إلى
+                جانب المراجع المفهرسة. يذكر السند المتاح ويصرح بغياب مصدر موثق،
+                ولا يُلزم المعلم أو المدير بإدراج البيانات.
               </p>
               <Link className="btn btn-secondary btn-small" href="/assistant">
                 فتح واجهة المساعد <Bot size={16} />

@@ -21,19 +21,19 @@ const tracks = [
   {
     title: "الاختبارات الدولية",
     description:
-      "تدرب على مهارات الرياضيات الدولية عبر محتوى يضيفه المعلم ويوثّق مصدره.",
+      "استكشف المراجع والنماذج الرسمية العامة؛ يميز النظام المواد المتاحة من المواد التي تحتاج إذنًا.",
     Icon: Compass,
   },
   {
     title: "رياضيات PISA",
     description:
-      "مساحة للتفكير والتحليل وتطبيق الرياضيات في مواقف الحياة اليومية، بانتظار أسئلة موثقة.",
+      "مراجع OECD المنشورة وأسئلة تفاعلية عند ناشرها، مع مساعد يشرح الأفكار ويظهر مصادره.",
     Icon: CircleHelp,
   },
   {
     title: "المناهج الأردنية",
     description:
-      "نظّم الدروس حسب الصف والوحدة والدرس، وأضف الأسئلة بعد مراجعة المصدر.",
+      "مصادر الصفوف 1–12 تُكتشف وتُسجّل آليًا، مع توضيح سنة الملف وتعارضها إن وجد مع الطبعة المعتمدة.",
     Icon: GraduationCap,
   },
 ];
@@ -91,9 +91,12 @@ export default function Home() {
                 <span className="eyebrow-line" /> اختر اتجاهك
               </div>
               <h2 id="tracks-title">مسارات التعلّم</h2>
-              <p>تُعرض الأسئلة بعد إضافتها ومراجعة مصادرها من لوحة المعلم.</p>
+              <p>
+                النظام مسؤول عن المصادر الأساسية؛ إضافة المعلم وتصحيحاته
+                اختيارية.
+              </p>
             </div>
-            <ArrowLink href="/training">جميع المسارات</ArrowLink>
+            <ArrowLink href="/sources">المصادر التلقائية</ArrowLink>
           </div>
           <div className="track-grid">
             {tracks.map(({ title, description, Icon }) => (
@@ -105,7 +108,7 @@ export default function Home() {
                 <p>{description}</p>
                 <div className="track-status">
                   <CircleHelp size={15} aria-hidden="true" />
-                  <span>المحتوى الموثّق يُضاف من لوحة المعلم</span>
+                  <span>الإسناد وحالة التوفر في المكتبة</span>
                 </div>
               </article>
             ))}
@@ -147,8 +150,8 @@ export default function Home() {
               <div>
                 <h3>مساعد مسار</h3>
                 <p>
-                  واجهة لطلب تلميح أو شرح. الإجابات الحية غير مفعّلة قبل ربط
-                  مصدر وخدمة ذكاء اصطناعي.
+                  محادثة حية للتلميح والشرح والحل، مع البحث في الويب واسترجاع
+                  المصادر المفهرسة عند توفرها.
                 </p>
                 <Link className="arrow-link" href="/assistant">
                   استكشف المساعد <ArrowUpLeft size={16} aria-hidden="true" />
@@ -175,9 +178,9 @@ export default function Home() {
           <div className="inline-notice" style={{ marginTop: "1rem" }}>
             <ShieldCheck size={18} aria-hidden="true" />
             <p>
-              <strong>محتوى مُراجع:</strong>{" "}
+              <strong>بنك الأسئلة المحلي منفصل عن فهرس المصادر:</strong>{" "}
               {publishedCount === 0
-                ? "لا توجد أسئلة منهجية منشورة في هذه المعاينة."
+                ? "لا توجد أسئلة منهجية محوّلة إلى اختبارات إلكترونية في هذه المعاينة."
                 : `هناك ${publishedCount} سؤال أضافه المعلم لهذه المعاينة.`}{" "}
               لا تُعرض بيانات حسابات أو نتائج طلاب.
             </p>

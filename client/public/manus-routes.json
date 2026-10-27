@@ -6,6 +6,7 @@
     { "path": "/results", "title": "نتيجة الاختبار" },
     { "path": "/rooms", "title": "غرف المنافسة" },
     { "path": "/assistant", "title": "مساعد مسار" },
+    { "path": "/sources", "title": "مكتبة المنهاج والمصادر" },
     { "path": "/login", "title": "تسجيل الدخول" },
     { "path": "/feedback", "title": "الشكاوى والاقتراحات" },
     { "path": "/teacher", "title": "لوحة المعلم" },
