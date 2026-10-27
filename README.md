@@ -1,14 +1,29 @@
-# مسار | التدرّب الذكي في الرياضيات
+# مسار — نموذج أولي تعليمي عربي
 
-React / Express / tRPC / Drizzle starter, adapted from the Sandbox web-db-user template.
+واجهة React وTypeScript عربية RTL بالزيتي والبيج مع وضع ليلي، تشمل الرئيسية ومسارات التدريب والاختبار والنتيجة وغرف المنافسة ومساعد مسار والتسجيل والملاحظات ولوحتي المعلم والإدارة.
 
-- `pnpm dev`: development server; honors `PORT` (default 3000).
-- `pnpm build` / `pnpm start`: build and serve `dist/index.js` and `dist/public/`.
-- `pnpm db:migrate`: apply checked-in migrations. `pnpm db:push`: generate and apply new schema changes.
-- `pnpm check` / `pnpm test`: types and application tests.
+## التشغيل
 
-Start with the Webdev skill's default-template guide. Platform login, storage, payments and service contracts live in its shared references; read the relevant capability before extending its helper.
+شغّل `pnpm dev:static` لمعاينة الموقع على المنفذ 3000. يتوفر `pnpm check` للتحقق من TypeScript، و`pnpm build:static` لإنتاج موقع ثابت في `dist/public`. إعدادات نشر المشروع مثبتة في منصة WebDev، والمعاينة ليست نشرًا عامًا.
 
-`server/_core/publicConfig.ts` exposes only named public runtime values. Private keys stay server-side. The platform serves managed `/manus-storage/` assets; the application does not register a second proxy.
+## استخدام المعاينة
 
-Platform configuration is readable and editable through `webdev.config`. Default settings are initial values, not enforced constraints. The agent may modify the files, commands and configuration or follow the flexible guide for another stack.
+ابدأ من مسارات التدريب ثم اختر التدريب العام بمؤقت أو بدونه. الأسئلة الأربعة الأصلية غير منسوبة إلى PISA أو المنهاج الأردني. تصحح النتيجة محليًا مع شرح ومهارات وتوصية عامة، ويمكن تعطيل مراجعة الإجابات من لوحة المعلم قبل بدء المحاولة التالية.
+
+تتيح لوحة المعلم إضافة السؤال والخيارات والإجابة الصحيحة والمهارة والصف والوحدة والدرس والمصدر. يُحفظ السؤال أولًا كمسودة، ثم يظهر في التدريب بعد النشر. المحتوى المنسوب إلى PISA أو الاختبارات الدولية أو المناهج الأردنية يتطلب اسم المصدر وتفاصيل المرجع وتأكيد مراجعة الإسناد من المعلم.
+
+يمكن للمعلم تكوين اختبار محلي من الأسئلة المنشورة، واختيار الصف والوحدة والصعوبة والمهارة ونمط الحل والمدة. يظهر الاختبار في صفحة التدريب، ويُحسب تقريره من الأسئلة المختارة، مع إظهار المصدر الذي أدخله المعلم.
+
+تتيح لوحة المدير تعديل الأسماء المطلوبة، قواعد زيادة النقاط، التوصيات وروابط GeoGebra، واختيار وصف مزود مساعد الذكاء الاصطناعي. لا تظهر مفاتيح ربط في المتصفح.
+
+## حدود التشغيل الفعلي
+
+كل المحتوى والتعديلات والمحاولة في ذاكرة الجلسة فقط؛ تُفقد عند إعادة تحميل التطبيق. تُخزن السمة اللونية فقط في localStorage. الحسابات وغرف المنافسة المباشرة والنقاط الدائمة والذكاء الاصطناعي ورفع الصور وإرسال الشكاوى للمدرسة غير موصولة. لا ينشئ النموذج حسابات وهمية ولا يرسل بيانات الدخول.
+
+لا يُحفظ نص المستخدم في نموذج الملاحظات ولا يظهر في لوحة الإدارة؛ بعد الضغط يُمسح ويُستبدل بمثال جاهز موسوم «بيانات توضيحية» لمعاينة دورة المراجعة والرد. لوحة الإدارة ليست نظام صلاحيات، ويجب ألا تُستخدم للبيانات الحقيقية قبل تفعيل تحقق الأدوار على الخادم. في الإنتاج، يجب تقييد الرسائل والنتائج والخدمات على صاحب الحساب والمعلم والمدير المخوّل فقط.
+
+يتطلب الانتقال للإنتاج خادمًا وقاعدة بيانات، مصادقة بريد إلكتروني موثقة، صلاحيات الطالب والمعلم والمدير، تخزينًا خاصًا للصور، خدمة فورية للغرف وحساب النقاط مع قيد محاولة فريد، وAPI للمساعد مع أسرار خادم ومصادر مُراجعة. ملفات server وdrizzle هي بقايا القالب المثبت ولا يستخدمها هذا النموذج الثابت.
+
+## الملفات الأساسية
+
+`client/src/pages` يحتوي صفحات الموقع، و`client/src/contexts/MasarContext.tsx` حالة المعاينة، و`client/src/lib/masar.ts` أمثلة الأسئلة ومنطق مطابقة الإجابة. يحتوي `client/public/manus-routes.json` صفحات الموقع المعلنة، و`app.config.ts` رابط شعار المشروع. يصف `plan.md` النطاق المعتمد و`TODO.md` الوظائف الجاهزة وما يحتاج خدمات فعلية.

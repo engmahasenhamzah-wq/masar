@@ -1,0 +1,14 @@
+{
+  "routes": [
+    { "path": "/", "title": "الرئيسية" },
+    { "path": "/training", "title": "مسارات التدريب" },
+    { "path": "/quiz", "title": "الاختبار" },
+    { "path": "/results", "title": "نتيجة الاختبار" },
+    { "path": "/rooms", "title": "غرف المنافسة" },
+    { "path": "/assistant", "title": "مساعد مسار" },
+    { "path": "/login", "title": "تسجيل الدخول" },
+    { "path": "/feedback", "title": "الشكاوى والاقتراحات" },
+    { "path": "/teacher", "title": "لوحة المعلم" },
+    { "path": "/admin", "title": "إدارة الموقع" }
+  ]
+}
