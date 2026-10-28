@@ -36,6 +36,8 @@ export interface QuizSession {
   secondsRemaining: number;
   reviewAllowed: boolean;
   origin: "sample" | "teacher" | "generated";
+  studyScope: StudyScope;
+  startedAt: string | null;
 }
 
 export interface FeedbackMessage {
@@ -100,7 +102,8 @@ interface MasarContextValue {
     mode: "practice" | "timed",
     questions?: TestQuestion[],
     duration?: number,
-    origin?: "teacher" | "generated"
+    origin?: "teacher" | "generated",
+    studyScope?: StudyScope
   ) => void;
   chooseAnswer: (
     questionId: string,
@@ -169,6 +172,8 @@ const emptyQuiz: QuizSession = {
   secondsRemaining: 300,
   reviewAllowed: true,
   origin: "sample",
+  studyScope: defaultStudyScope,
+  startedAt: null,
 };
 
 const MasarContext = createContext<MasarContextValue | undefined>(undefined);
@@ -197,7 +202,13 @@ export function MasarProvider({ children }: { children: React.ReactNode }) {
       pointRules,
       updatePointRules: next => setPointRules(next),
       quiz,
-      startQuiz: (mode, questions, duration = 300, origin) => {
+      startQuiz: (
+        mode,
+        questions,
+        duration = 300,
+        origin,
+        quizStudyScope = studyScope
+      ) => {
         if (questions && questions.length === 0) return;
         setActiveQuestions(questions ?? demoQuestions);
         setQuiz({
@@ -209,6 +220,8 @@ export function MasarProvider({ children }: { children: React.ReactNode }) {
           secondsRemaining: duration,
           reviewAllowed: pointRules.allowReview,
           origin: questions ? (origin ?? "teacher") : "sample",
+          studyScope: { ...quizStudyScope },
+          startedAt: new Date().toISOString(),
         });
       },
       chooseAnswer: (questionId, choiceId, multiple) =>

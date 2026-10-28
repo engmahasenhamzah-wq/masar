@@ -15,15 +15,24 @@ import { createHash } from "node:crypto";
 import { generateSelfTest } from "./quiz-service";
 import { grade10ScopeIsValid } from "../../shared/grade10-units";
 import { scopeOptions } from "../../shared/study-scope";
+import {
+  MAX_ASSISTANT_IMAGES,
+  MAX_ASSISTANT_IMAGE_BYTES,
+  MAX_IMAGE_DATA_URL_LENGTH,
+} from "../../shared/assistant-image";
+import { inspectAssistantImage } from "./image-input";
 
 const chatInput = z
   .object({
     messages: z
       .array(
-        z.object({
-          role: z.enum(["user", "assistant"]),
-          content: z.string().trim().min(1).max(6000),
-        })
+        z
+          .object({
+            role: z.enum(["user", "assistant"]),
+            content: z.string().trim().min(1).max(32000),
+            image: z.string().max(MAX_IMAGE_DATA_URL_LENGTH).optional(),
+          })
+          .strict()
       )
       .min(1)
       .max(16),
@@ -62,8 +71,23 @@ const chatInput = z
       value.messages.reduce(
         (size, message) => size + message.content.length,
         0
-      ) <= 28000,
+      ) <= 48000 &&
+      value.messages.every(
+        message => message.role !== "user" || message.content.length <= 6000
+      ),
     "Conversation too long"
+  )
+  .refine(
+    value =>
+      value.messages.filter(message => message.image).length <=
+        MAX_ASSISTANT_IMAGES &&
+      value.messages.every(
+        message =>
+          !message.image ||
+          (message.role === "user" &&
+            inspectAssistantImage(message.image) !== null)
+      ),
+    "صورة غير صالحة؛ المسموح صورتان مجهزتان PNG/JPEG فقط بحجم وأبعاد محدودة."
   )
   .refine(
     value =>
@@ -119,11 +143,19 @@ masarRouter.get("/status", async (_req, res) => {
       live: capabilities.modelFound,
       model: ASSISTANT_MODEL,
       webSearchAvailable: capabilities.webAvailable,
+      visionAvailable: capabilities.visionAvailable,
       catalogStats: stats,
       automaticSync,
-      limits: { messages: 16, inputCharacters: 6000, dailyCalls: DAILY_LIMIT },
+      limits: {
+        messages: 16,
+        inputCharacters: 6000,
+        conversationCharacters: 48000,
+        images: MAX_ASSISTANT_IMAGES,
+        imageBytes: MAX_ASSISTANT_IMAGE_BYTES,
+        dailyCalls: DAILY_LIMIT,
+      },
       notice:
-        "المحادثات لا تُحفظ في تطبيق مسار، لكن السؤال يُرسل لخدمة AI من الخادم. لا تكتب بيانات شخصية. التحديث المجدول المستمر يحتاج نشرًا وتسجيلًا ناجحًا.",
+        "النص والصور المرفقة تُرسل لخدمة AI من الخادم، ولا يحفظها تطبيق مسار. لا ترفقي معلومات شخصية، وقد تحتاج الصور غير الواضحة لإعادة تصوير. راجعي الحل قبل اعتماده.",
     });
   } catch {
     res.status(503).json({
@@ -180,7 +212,7 @@ masarRouter.post("/chat", async (req, res) => {
   if (!parsed.success) {
     res.status(400).json({
       error:
-        "تحقق من السؤال والصف وطول المحادثة. الحد ١٦ رسالة و٦٠٠٠ حرف لكل رسالة.",
+        "تحققي من السؤال والنطاق والصور. الحد ١٦ رسالة و٦٠٠٠ حرف لسؤالك وصورتان مجهزتان في المحادثة؛ الصور يجب أن تكون PNG/JPEG صالحة وبالحجم المسموح.",
       code: "INVALID_INPUT",
     });
     return;
@@ -236,12 +268,10 @@ masarRouter.post("/chat", async (req, res) => {
 masarRouter.post("/test", async (req, res) => {
   const parsed = selfTestInput.safeParse(req.body);
   if (!parsed.success) {
-    res
-      .status(400)
-      .json({
-        error: "تحقق من الصف والطبعة والوحدة المختارة.",
-        code: "INVALID_INPUT",
-      });
+    res.status(400).json({
+      error: "تحقق من الصف والطبعة والوحدة المختارة.",
+      code: "INVALID_INPUT",
+    });
     return;
   }
   const requestKey = createHash("sha256")
@@ -270,15 +300,11 @@ masarRouter.post("/test", async (req, res) => {
       error.message?.startsWith("نموذج مسار")
         ? error.message
         : "تعذر إنشاء اختبار متحقق الآن؛ لم تُعرض أسئلة بديلة غير مسندة.";
-    res
-      .status(statusCode)
-      .json({
-        error: safeMessage,
-        code:
-          statusCode === 409
-            ? "NO_MATCHING_MATERIAL"
-            : "TEST_GENERATION_FAILED",
-      });
+    res.status(statusCode).json({
+      error: safeMessage,
+      code:
+        statusCode === 409 ? "NO_MATCHING_MATERIAL" : "TEST_GENERATION_FAILED",
+    });
   } finally {
     release();
   }

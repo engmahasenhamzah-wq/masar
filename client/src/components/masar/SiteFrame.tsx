@@ -24,7 +24,7 @@ const navItems: {
   { key: "home", label: "الرئيسية", href: "/", Icon: Home },
   {
     key: "training",
-    label: "مسارات التدريب",
+    label: "الاختبار والتدريب",
     href: "/training",
     Icon: BookOpen,
   },
@@ -63,7 +63,8 @@ export function PrototypeNotice() {
     <div className="prototype-notice" role="note">
       <span className="notice-dot" aria-hidden="true" />
       <span>
-        <strong>مسار · نسخة تطوير</strong> — المساعد متصل؛ الاختبارات المولّدة لا تُحفظ، والحسابات والواجبات والنتائج تحتاج مصادقة وصلاحيات.
+        <strong>مسار · نسخة تطوير</strong> — المساعد متصل؛ الاختبارات المولّدة
+        لا تُحفظ، والحسابات والواجبات والنتائج تحتاج مصادقة وصلاحيات.
       </span>
     </div>
   );

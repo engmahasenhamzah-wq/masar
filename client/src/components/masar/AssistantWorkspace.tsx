@@ -6,6 +6,7 @@ import {
   CircleHelp,
   ExternalLink,
   Globe2,
+  ImageIcon,
   Loader2,
   Menu,
   MessageCircle,
@@ -39,6 +40,10 @@ import GeoGebraPlot, {
   normalizeGeoGebraEquation,
 } from "@/components/masar/GeoGebraPlot";
 import StudyScopeFilters from "@/components/masar/StudyScopeFilters";
+import ImageAttachmentPicker from "@/components/masar/ImageAttachmentPicker";
+import type { PreparedAssistantImage } from "@/lib/prepare-assistant-image";
+import type { GeoGebraPlan } from "@shared/geogebra";
+import { MAX_ASSISTANT_IMAGES } from "@shared/assistant-image";
 
 const SUGGESTIONS = [
   "اشرح لي الفكرة خطوة بخطوة",
@@ -66,6 +71,9 @@ type WorkspaceMessage = AssistantMessage & {
   tools?: string[];
   model?: string;
   geoCommand?: string;
+  geogebra?: GeoGebraPlan;
+  imageRead?: boolean;
+  imageName?: string;
 };
 
 type SessionChat = {
@@ -105,7 +113,9 @@ function equationFromAnswer(text: string) {
     .replace(/[{}]/g, "")
     .replace(/[.،؛,\s]+$/g, "")
     .trim();
-  const command = normalizeGeoGebraEquation(`${match.groups.label}=${expression}`);
+  const command = normalizeGeoGebraEquation(
+    `${match.groups.label}=${expression}`
+  );
   return command ?? undefined;
 }
 
@@ -143,7 +153,11 @@ export default function AssistantWorkspace() {
   const [info, setInfo] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [geoOpen, setGeoOpen] = useState(false);
-  const [geoCommand, setGeoCommand] = useState("");
+  const [geoPlan, setGeoPlan] = useState<GeoGebraPlan | null>(null);
+  const [autoPlot, setAutoPlot] = useState(true);
+  const [selectedImage, setSelectedImage] =
+    useState<PreparedAssistantImage | null>(null);
+  const [isPreparingImage, setIsPreparingImage] = useState(false);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const next = { ...studyScope };
@@ -153,6 +167,9 @@ export default function AssistantWorkspace() {
     const requestedNumber = params.get("editionNumber");
     const requestedSemester = params.get("semester");
     const requestedUnit = params.get("unit");
+    const requestedPrompt = params.get("prompt");
+    if (requestedPrompt && requestedPrompt.length <= 6000)
+      setInput(requestedPrompt);
     if (requestedGrade && /^(?:[1-9]|1[0-2])$/.test(requestedGrade))
       next.grade = requestedGrade;
     if (requestedYear && /^20\d{2}-20\d{2}$/.test(requestedYear))
@@ -167,6 +184,7 @@ export default function AssistantWorkspace() {
     updateStudyScope(next);
   }, []);
   const abortRef = useRef<AbortController | null>(null);
+  const requestVersionRef = useRef(0);
   const activeIdRef = useRef(activeId);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -176,6 +194,7 @@ export default function AssistantWorkspace() {
   );
   const messages = activeSession?.messages ?? [];
   const inputLimit = status?.limits.inputCharacters ?? 12000;
+  const conversationLimit = status?.limits.conversationCharacters ?? 48000;
   const messageLimit = status?.limits.messages ?? 50;
   const isWebReady = Boolean(status?.live && status.webSearchAvailable);
   const recentSessions = sessions
@@ -219,6 +238,7 @@ export default function AssistantWorkspace() {
   );
 
   const openSession = (sessionId: string) => {
+    requestVersionRef.current++;
     abortRef.current?.abort();
     abortRef.current = null;
     activeIdRef.current = sessionId;
@@ -228,7 +248,25 @@ export default function AssistantWorkspace() {
     setLastFailedPrompt("");
     setError("");
     setInfo("");
-    setInput("");
+    const lastMessage = sessions
+      .find(session => session.id === sessionId)
+      ?.messages.at(-1);
+    const unanswered = lastMessage?.role === "user" ? lastMessage : null;
+    setInput(unanswered?.content ?? "");
+    setSelectedImage(
+      unanswered?.image
+        ? {
+            dataUrl: unanswered.image,
+            name: unanswered.imageName ?? "صورة المسألة",
+            width: 0,
+            height: 0,
+          }
+        : null
+    );
+    setLastFailedPrompt(unanswered?.content ?? "");
+    setIsPreparingImage(false);
+    setGeoPlan(null);
+    setGeoOpen(false);
     setSidebarOpen(false);
     window.requestAnimationFrame(() => inputRef.current?.focus());
   };
@@ -240,26 +278,40 @@ export default function AssistantWorkspace() {
   };
 
   const sendPrompt = async (prompt: string, appendUser: boolean) => {
-    const trimmedPrompt = prompt.trim();
+    const attached = appendUser ? selectedImage : null;
+    const trimmedPrompt =
+      prompt.trim() ||
+      (attached
+        ? "اقرئي المسألة في الصورة وساعديني وفق طريقة المساعدة المختارة."
+        : "");
     const sessionId = activeIdRef.current;
     const session = sessions.find(item => item.id === sessionId);
-    if (!trimmedPrompt || !session || isLoading) return;
+    if (!trimmedPrompt || !session || isLoading || isPreparingImage) return;
 
     const currentMessages = session.messages;
+    // Replace an unanswered failed/cancelled user turn rather than duplicating it.
+    const baseMessages =
+      currentMessages.at(-1)?.role === "user"
+        ? currentMessages.slice(0, -1)
+        : currentMessages;
     const outgoingMessages = appendUser
       ? [
-          ...currentMessages,
+          ...baseMessages,
           {
             id: `user-${Date.now()}`,
             role: "user" as const,
             content: trimmedPrompt,
+            ...(attached
+              ? { image: attached.dataUrl, imageName: attached.name }
+              : {}),
           },
         ]
       : currentMessages;
     const apiMessages: AssistantMessage[] = outgoingMessages.map(
-      ({ role, content }) => ({
+      ({ role, content, image }) => ({
         role,
         content,
+        ...(image ? { image } : {}),
       })
     );
     const totalCharacters = apiMessages.reduce(
@@ -273,12 +325,28 @@ export default function AssistantWorkspace() {
       );
       return;
     }
-    if (totalCharacters > inputLimit) {
+    if (
+      trimmedPrompt.length > inputLimit ||
+      totalCharacters > conversationLimit
+    ) {
       setError(
-        `تجاوزت المحادثة حد الإدخال الحالي (${formatNumber(inputLimit)} حرف). ابدأ محادثة جديدة أو اختصر السؤال.`
+        `حد السؤال ${formatNumber(inputLimit)} حرف، وحد المحادثة ${formatNumber(conversationLimit)} حرف. ابدئي محادثة جديدة أو اختصري السؤال.`
       );
       return;
     }
+    if (
+      apiMessages.filter(message => message.image).length > MAX_ASSISTANT_IMAGES
+    ) {
+      setError(
+        "يمكن إرسال صورتين في المحادثة الواحدة؛ ابدئي محادثة جديدة لصورة أخرى."
+      );
+      return;
+    }
+
+    const requestVersion = ++requestVersionRef.current;
+    const isCurrentRequest = () =>
+      activeIdRef.current === sessionId &&
+      requestVersionRef.current === requestVersion;
 
     if (appendUser) {
       updateSession(sessionId, current => ({
@@ -290,6 +358,7 @@ export default function AssistantWorkspace() {
         messages: outgoingMessages,
       }));
       setInput("");
+      setSelectedImage(null);
     }
 
     setError("");
@@ -316,7 +385,7 @@ export default function AssistantWorkspace() {
         },
         controller.signal
       );
-      if (activeIdRef.current !== sessionId) return;
+      if (!isCurrentRequest()) return;
       const assistantMessage: WorkspaceMessage = {
         id: `assistant-${Date.now()}`,
         role: "assistant",
@@ -328,15 +397,30 @@ export default function AssistantWorkspace() {
         tools: response.tools,
         model: response.model,
         geoCommand: equationFromAnswer(response.reply),
+        geogebra: response.geogebra,
+        imageRead: response.imageRead,
       };
       updateSession(sessionId, current => ({
         ...current,
         messages: [...current.messages, assistantMessage],
       }));
+      if (response.geogebra && autoPlot && mode !== "hint") {
+        setGeoPlan(response.geogebra);
+        setGeoOpen(true);
+      }
       setPendingPrompt("");
     } catch (nextError) {
+      const imageTurn = outgoingMessages.at(-1);
+      if (isCurrentRequest() && imageTurn?.image) {
+        setSelectedImage({
+          dataUrl: imageTurn.image,
+          name: imageTurn.imageName ?? "صورة المسألة",
+          width: 0,
+          height: 0,
+        });
+      }
       if (isAbortError(nextError)) {
-        if (activeIdRef.current === sessionId) {
+        if (isCurrentRequest()) {
           setInput(trimmedPrompt);
           setInfo(
             "أُلغي الطلب. بقي سؤالك في الحقل ويمكنك تعديله أو إرساله مجددًا."
@@ -344,22 +428,24 @@ export default function AssistantWorkspace() {
         }
         return;
       }
-      if (activeIdRef.current === sessionId) {
+      if (isCurrentRequest()) {
         setInput(trimmedPrompt);
         setLastFailedPrompt(trimmedPrompt);
         setError(apiErrorMessage(nextError));
       }
     } finally {
-      if (activeIdRef.current === sessionId) {
+      if (isCurrentRequest()) {
         setIsLoading(false);
         setPendingPrompt("");
+        abortRef.current = null;
       }
     }
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!input.trim() || isLoading) return;
+    if ((!input.trim() && !selectedImage) || isLoading || isPreparingImage)
+      return;
     void sendPrompt(input, true);
   };
 
@@ -370,14 +456,62 @@ export default function AssistantWorkspace() {
       !event.nativeEvent.isComposing
     ) {
       event.preventDefault();
-      if (input.trim() && !isLoading) void sendPrompt(input, true);
+      if ((input.trim() || selectedImage) && !isLoading && !isPreparingImage)
+        void sendPrompt(input, true);
     }
   };
 
   const cancelRequest = () => {
     if (!isLoading) return;
+    const unanswered = activeSession?.messages.at(-1);
+    requestVersionRef.current++;
     abortRef.current?.abort();
+    abortRef.current = null;
     setIsLoading(false);
+    setPendingPrompt("");
+    if (unanswered?.role === "user") {
+      setInput(unanswered.content);
+      setSelectedImage(
+        unanswered.image
+          ? {
+              dataUrl: unanswered.image,
+              name: unanswered.imageName ?? "صورة المسألة",
+              width: 0,
+              height: 0,
+            }
+          : null
+      );
+      setLastFailedPrompt(unanswered.content);
+      setInfo(
+        "أُلغي الطلب. بقي سؤالك ومرفقه في الجلسة ويمكنك إعادة المحاولة أو تعديلهما."
+      );
+    }
+  };
+
+  const changeAttachment = (image: PreparedAssistantImage | null) => {
+    setSelectedImage(image);
+    setError("");
+    setLastFailedPrompt("");
+    const sessionId = activeIdRef.current;
+    updateSession(sessionId, session => {
+      const last = session.messages.at(-1);
+      if (last?.role !== "user") return session;
+      const {
+        image: _oldImage,
+        imageName: _oldName,
+        ...withoutOldImage
+      } = last;
+      return {
+        ...session,
+        messages: [
+          ...session.messages.slice(0, -1),
+          {
+            ...withoutOldImage,
+            ...(image ? { image: image.dataUrl, imageName: image.name } : {}),
+          },
+        ],
+      };
+    });
   };
 
   const assistantStatusLabel = status
@@ -481,7 +615,10 @@ export default function AssistantWorkspace() {
         </div>
 
         <nav className="assistant-sidebar-nav" aria-label="روابط مسار المساعدة">
-          <Link href="/feedback?review=sources" onClick={() => setSidebarOpen(false)}>
+          <Link
+            href="/feedback?review=sources"
+            onClick={() => setSidebarOpen(false)}
+          >
             <CircleHelp size={17} aria-hidden="true" />
             اقتراح أو مراجعة مصدر
             <span className="assistant-nav-hint">الملاحظات</span>
@@ -521,8 +658,8 @@ export default function AssistantWorkspace() {
             </div>
             <h1>لنحوّل سؤالك إلى خطوة مفهومة</h1>
             <p>
-              اسأل عن فكرة أو تمرين أو سياق أوسع. اختر نوع المساعدة المناسب،
-              وسأوضح ما أعرفه وما يحتاج إلى مصدر.
+              اكتبي سؤالًا أو أرفقي صورة مسألة. سأقرأ ما يظهر بوضوح، وأشرح الحل،
+              وأجهّز تمثيلًا رياضيًا عندما يفيد فهمك.
             </p>
           </div>
           <div className="assistant-hero-meta" aria-label="حالة خدمة المساعد">
@@ -599,13 +736,27 @@ export default function AssistantWorkspace() {
               </div>
               <div className="assistant-control-summary">
                 <span>
-                  <CircleHelp size={15} aria-hidden="true" />{" "}
-                  يعتمد النظام على المرجع الأنسب للاختيارات
+                  <CircleHelp size={15} aria-hidden="true" /> يعتمد النظام على
+                  المرجع الأنسب للاختيارات
                 </span>
                 <span>
                   {formatNumber(input.length)} / {formatNumber(inputLimit)} حرف
                 </span>
               </div>
+              <label className="assistant-auto-plot">
+                <input
+                  type="checkbox"
+                  checked={autoPlot}
+                  disabled={isLoading}
+                  onChange={event => setAutoPlot(event.target.checked)}
+                />
+                <span>
+                  ربط GeoGebra عند الحاجة{" "}
+                  <small>
+                    يُرسل التعبير الرياضي فقط، لا الصورة أو المحادثة.
+                  </small>
+                </span>
+              </label>
             </div>
 
             <div className="assistant-thread-card">
@@ -671,14 +822,23 @@ export default function AssistantWorkspace() {
                                 <Streamdown>{message.content}</Streamdown>
                               </div>
                             ) : (
-                              <p>{message.content}</p>
+                              <>
+                                {message.image && (
+                                  <img
+                                    className="assistant-message-image"
+                                    src={message.image}
+                                    alt="صورة المسألة التي أرفقتها في هذه الرسالة"
+                                  />
+                                )}
+                                <p>{message.content}</p>
+                              </>
                             )}
                           </div>
                           {message.role === "assistant" && (
                             <AssistantMessageMeta
                               message={message}
-                              onPlot={command => {
-                                setGeoCommand(command);
+                              onPlot={plan => {
+                                setGeoPlan(plan);
                                 setGeoOpen(true);
                               }}
                             />
@@ -707,7 +867,10 @@ export default function AssistantWorkspace() {
                               className="assistant-spin"
                               aria-hidden="true"
                             />
-                            <span>أراجع سؤالك والمصادر المتاحة…</span>
+                            <span>
+                              أقرأ السؤال والصورة إن أُرفقت، ثم أراجع خطوات
+                              الحل…
+                            </span>
                           </div>
                         </div>
                       </article>
@@ -740,6 +903,16 @@ export default function AssistantWorkspace() {
               )}
 
               <form className="assistant-composer" onSubmit={handleSubmit}>
+                <ImageAttachmentPicker
+                  key={activeId}
+                  value={selectedImage}
+                  onChange={changeAttachment}
+                  busy={isLoading}
+                  preparing={isPreparingImage}
+                  onPreparing={setIsPreparingImage}
+                  available={Boolean(status?.live && status.visionAvailable)}
+                  onError={setError}
+                />
                 <label className="sr-only" htmlFor="assistant-prompt">
                   اكتب سؤالك لمساعد مسار
                 </label>
@@ -756,8 +929,9 @@ export default function AssistantWorkspace() {
                 />
                 <div className="assistant-composer-bottom">
                   <span id="assistant-input-help">
-                    يُرسل النص إلى خدمة الذكاء الاصطناعي؛ تبقى المحادثة في هذه
-                    الجلسة ولا يحفظها التطبيق محليًا أو على الخادم.
+                    يُرسل النص والصورة إلى خدمة AI. يحتفظ التطبيق بهما في ذاكرة
+                    الجلسة فقط ولا يحفظهما على الخادم. قد تخطئ قراءة الرموز؛
+                    راجعي الصيغة والحل.
                   </span>
                   {isLoading ? (
                     <button
@@ -777,7 +951,9 @@ export default function AssistantWorkspace() {
                     <button
                       className="assistant-send-button"
                       type="submit"
-                      disabled={!input.trim()}
+                      disabled={
+                        (!input.trim() && !selectedImage) || isPreparingImage
+                      }
                     >
                       <Send size={16} aria-hidden="true" /> إرسال
                     </button>
@@ -813,6 +989,16 @@ export default function AssistantWorkspace() {
                       : "—"}
                   </strong>
                 </div>
+                <div>
+                  <span>قراءة الصور</span>
+                  <strong>
+                    {status?.visionAvailable
+                      ? "متاحة"
+                      : status
+                        ? "غير متاحة"
+                        : "جارٍ التحقق"}
+                  </strong>
+                </div>
               </div>
             </section>
 
@@ -828,48 +1014,51 @@ export default function AssistantWorkspace() {
                 <ChevronDown size={17} aria-hidden="true" />
               </summary>
               <div className="assistant-geo-content">
-                {geoCommand ? (
+                {geoPlan ? (
                   <GeoGebraPlot
-                    command={geoCommand}
+                    plan={geoPlan}
                     onClose={() => {
-                      setGeoCommand("");
+                      setGeoPlan(null);
                       setGeoOpen(false);
                     }}
                   />
                 ) : (
                   <p>
-                    بعد أن يشرح مساعد مسار علاقة رياضية واضحة، اختاري زر
-                    «تمثيل في GeoGebra» أسفل الإجابة. لا يُحمّل التطبيق قبل
-                    اختيارك.
+                    إذا احتاج الحل تمثيلًا، يجهّز المساعد العلاقات أو النقاط
+                    المحددة. مع تفعيل الربط تُعرض هنا، ويمكنك أيضًا طلب التمثيل
+                    من زر الإجابة.
                   </p>
                 )}
-                {!geoCommand && geoActivities
-                  .filter(activity => safeHttpsUrl(activity.url))
-                  .slice(0, 3)
-                  .map(activity => (
-                    <a
-                      key={activity.id}
-                      href={activity.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="assistant-geo-link"
-                    >
-                      <span>
-                        <strong>{activity.title}</strong>
-                        <small>{activity.description}</small>
-                      </span>
-                      <ExternalLink size={14} aria-hidden="true" />
-                    </a>
-                  ))}
-                {!geoCommand && <a
-                  className="assistant-geo-open"
-                  href="https://www.geogebra.org/graphing?lang=ar"
-                  target="_blank"
-                  rel="noreferrer noopener"
-                >
-                  فتح حاسبة GeoGebra{" "}
-                  <ExternalLink size={14} aria-hidden="true" />
-                </a>}
+                {!geoPlan &&
+                  geoActivities
+                    .filter(activity => safeHttpsUrl(activity.url))
+                    .slice(0, 3)
+                    .map(activity => (
+                      <a
+                        key={activity.id}
+                        href={activity.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="assistant-geo-link"
+                      >
+                        <span>
+                          <strong>{activity.title}</strong>
+                          <small>{activity.description}</small>
+                        </span>
+                        <ExternalLink size={14} aria-hidden="true" />
+                      </a>
+                    ))}
+                {!geoPlan && (
+                  <a
+                    className="assistant-geo-open"
+                    href="https://www.geogebra.org/graphing?lang=ar"
+                    target="_blank"
+                    rel="noreferrer noopener"
+                  >
+                    فتح حاسبة GeoGebra{" "}
+                    <ExternalLink size={14} aria-hidden="true" />
+                  </a>
+                )}
               </div>
             </details>
           </aside>
@@ -884,12 +1073,17 @@ function AssistantMessageMeta({
   onPlot,
 }: {
   message: WorkspaceMessage;
-  onPlot: (command: string) => void;
+  onPlot: (plan: GeoGebraPlan) => void;
 }) {
   const hasSources = message.verifiedContext === true;
   return (
     <div className="assistant-message-meta">
       <div className="assistant-message-badges">
+        {message.imageRead && (
+          <span className="assistant-result-badge is-image">
+            <ImageIcon size={13} /> تحليل صورة
+          </span>
+        )}
         {message.webUsed && (
           <span className="assistant-result-badge is-web">
             <Globe2 size={13} aria-hidden="true" /> بحث الويب
@@ -906,7 +1100,10 @@ function AssistantMessageMeta({
       </div>
       {hasSources ? (
         <div className="assistant-source-proof">
-          <span><ShieldCheck size={14} aria-hidden="true" /> استند الرد إلى مرجع موثّق</span>
+          <span>
+            <ShieldCheck size={14} aria-hidden="true" /> استند الرد إلى مرجع
+            موثّق
+          </span>
           <Link href="/feedback?review=sources">مراجعة المصادر</Link>
         </div>
       ) : (
@@ -915,13 +1112,20 @@ function AssistantMessageMeta({
           <span>شرح عام غير منسوب إلى المنهج أو إلى مصدر محدد.</span>
         </div>
       )}
-      {message.geoCommand && (
+      {(message.geogebra || message.geoCommand) && (
         <button
           type="button"
           className="assistant-geogebra-action"
-          onClick={() => onPlot(message.geoCommand!)}
+          onClick={() =>
+            onPlot(
+              message.geogebra ?? {
+                reason: "تمثيل العلاقة المذكورة في الإجابة",
+                commands: [message.geoCommand!],
+              }
+            )
+          }
         >
-          <Sparkles size={15} aria-hidden="true" /> مثّلي المعادلة في GeoGebra
+          <Sparkles size={15} aria-hidden="true" /> استكشفي التمثيل في GeoGebra
         </button>
       )}
       {message.warnings?.map((warning, index) => (

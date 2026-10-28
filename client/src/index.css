@@ -15,6 +15,10 @@
   --olive: #394a31;
   --olive-deep: #293a27;
   --olive-soft: #e3e7d8;
+  --lilac: #765094;
+  --lilac-soft: #eee5f4;
+  --gold: #805e1c;
+  --gold-soft: #f5eace;
   --line: #ddd6c6;
   --accent: #b7784d;
   --accent-soft: #f1e2d3;
@@ -37,6 +41,10 @@
   --olive: #82945c;
   --olive-deep: #9ba978;
   --olive-soft: #283022;
+  --lilac: #ceb3e8;
+  --lilac-soft: #302638;
+  --gold: #e2c279;
+  --gold-soft: #352e1d;
   --line: #343b2f;
   --accent: #d9a071;
   --accent-soft: #382b21;
@@ -2325,4 +2333,76 @@ img {
 .teacher-questions.full,
 .study-scope-grid > .study-scope-advanced-grid {
   grid-column: 1 / -1;
+}
+
+/* Masar's lilac botanical signature — decoration never overlaps question content. */
+.lilac-sprig {
+  width: 148px;
+  height: 148px;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+.hero-art {
+  position: relative;
+}
+.hero-art > img.home-lilac-accent {
+  position: absolute;
+  z-index: 2;
+  width: clamp(110px, 15vw, 190px);
+  height: auto;
+  max-height: 190px;
+  inset-inline-end: 0;
+  top: 0;
+  transform: rotate(12deg);
+}
+.brand-word {
+  color: var(--olive-deep);
+}
+.brand-mark {
+  box-shadow:
+    0 0 0 2px var(--gold-soft),
+    0 0 0 3px color-mix(in srgb, var(--gold) 55%, transparent);
+}
+.nav-link.is-active {
+  color: var(--lilac);
+  background: var(--lilac-soft);
+}
+.eyebrow-line {
+  background: var(--gold);
+}
+.hero-copy h1 span {
+  color: var(--lilac);
+}
+.hero-floating-note {
+  border-color: color-mix(in srgb, var(--gold) 45%, var(--line));
+}
+.track-card:nth-child(2) .track-icon,
+.tag.is-lilac {
+  color: var(--lilac);
+  background: var(--lilac-soft);
+}
+.track-card:nth-child(3) .track-icon,
+.tag.is-gold {
+  color: var(--gold);
+  background: var(--gold-soft);
+}
+.quiz-progress > span {
+  background: linear-gradient(90deg, var(--gold), var(--olive));
+}
+.quiz-question-card {
+  border-top: 3px solid color-mix(in srgb, var(--lilac) 55%, var(--line));
+}
+.identity-panel {
+  border: 1px solid color-mix(in srgb, var(--gold) 48%, transparent);
+}
+:root.dark .home-lilac-accent {
+  opacity: 0.9;
+}
+@media (max-width: 700px) {
+  .hero-art > img.home-lilac-accent {
+    width: 120px;
+    inset-inline-end: 6px;
+    top: 4px;
+  }
 }

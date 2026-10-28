@@ -1,7 +1,7 @@
 {
   "routes": [
     { "path": "/", "title": "الرئيسية" },
-    { "path": "/training", "title": "مسارات التدريب" },
+    { "path": "/training", "title": "الاختبار والتدريب" },
     { "path": "/quiz", "title": "الاختبار" },
     { "path": "/results", "title": "نتيجة الاختبار" },
     { "path": "/rooms", "title": "غرف المنافسة" },

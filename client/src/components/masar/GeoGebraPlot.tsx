@@ -1,6 +1,13 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { ChartNoAxesCombined, ExternalLink, Loader2, X } from "lucide-react";
+import {
+  normalizeGeoGebraEquation,
+  validateGeoGebraPlan,
+  type GeoGebraPlan,
+} from "@shared/geogebra";
 import "@/styles/assistant.css";
+
+export { normalizeGeoGebraEquation } from "@shared/geogebra";
 
 type GeoGebraApi = {
   evalCommand: (command: string) => boolean;
@@ -20,7 +27,14 @@ type GeoGebraAppletParams = {
   enableFileFeatures: boolean;
   language: string;
   country: string;
+  disableJavaScript: boolean;
   appletOnLoad: (api: GeoGebraApi) => void;
+};
+
+type GeoGebraApplet = {
+  inject: (elementId: string) => void;
+  remove?: () => void;
+  destroy?: () => void;
 };
 
 declare global {
@@ -28,7 +42,7 @@ declare global {
     GGBApplet?: new (
       params: GeoGebraAppletParams,
       autoLoad?: boolean
-    ) => { inject: (elementId: string) => void };
+    ) => GeoGebraApplet;
   }
 }
 
@@ -59,69 +73,63 @@ function loadGeoGebraScript() {
   return scriptPromise;
 }
 
-export function normalizeGeoGebraEquation(input: string): string | null {
-  const normalized = input
-    .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
-    .replace(/[−–]/g, "-")
-    .replace(/[×·]/g, "*")
-    .replace(/÷/g, "/")
-    .replace(/\s+/g, "")
-    .replace(/^f\(x\)=/i, "y=");
-
-  const match = normalized.match(/^y=(.{1,100})$/i);
-  if (!match) return null;
-  const expression = match[1];
-  if (!/[0-9x]/i.test(expression)) return null;
-  if (/[^0-9a-z+\-*/^().,]/i.test(expression)) return null;
-  const names = expression.match(/[a-z]+/gi) ?? [];
-  const allowedNames = new Set([
-    "x",
-    "y",
-    "sqrt",
-    "sin",
-    "cos",
-    "tan",
-    "log",
-    "ln",
-    "abs",
-    "exp",
-  ]);
-  if (names.some(name => !allowedNames.has(name.toLowerCase()))) return null;
-  let depth = 0;
-  for (const character of expression) {
-    if (character === "(") depth += 1;
-    if (character === ")") depth -= 1;
-    if (depth < 0) return null;
-  }
-  if (depth !== 0 || expression.includes("..")) return null;
-  return `y=${expression}`;
-}
+type GeoGebraPlotProps = {
+  plan?: GeoGebraPlan;
+  command?: string;
+  onClose: () => void;
+};
 
 export default function GeoGebraPlot({
+  plan,
   command,
   onClose,
-}: {
-  command: string;
-  onClose: () => void;
-}) {
+}: GeoGebraPlotProps) {
   const reactId = useId();
   const elementId = `masar-geogebra-${reactId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const safeCommand = normalizeGeoGebraEquation(command);
+  const safePlan = useMemo(() => {
+    if (plan !== undefined) return validateGeoGebraPlan(plan);
+    if (command === undefined) return null;
+    const safeCommand = normalizeGeoGebraEquation(command);
+    return safeCommand ? { reason: "", commands: [safeCommand] } : null;
+  }, [command, plan]);
+  const commandKey = safePlan?.commands.join("\u0001") ?? "";
+  const [retryCount, setRetryCount] = useState(0);
   const [status, setStatus] = useState("جارٍ تجهيز التمثيل…");
   const [error, setError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
-    let timeout = 0;
-    if (!safeCommand) {
-      setError("لم تُرسل معادلة؛ الصيغة غير مسموح بها.");
-      return;
+    let timedOut = false;
+    let timeoutId: number | undefined;
+    let applet: GeoGebraApplet | undefined;
+
+    setStatus("جارٍ تجهيز التمثيل…");
+    setError("");
+
+    const fail = (message: string) => {
+      if (!cancelled) setError(message);
+    };
+
+    if (!safePlan) {
+      setError("لم تُرسل خطة رسم صالحة؛ الصيغة غير مسموح بها.");
+      return () => {
+        cancelled = true;
+      };
     }
 
+    const commands = safePlan.commands;
+    timeoutId = window.setTimeout(() => {
+      timedOut = true;
+      fail("انتهت مهلة تحميل GeoGebra؛ تحققي من الاتصال ثم أعيدي المحاولة.");
+    }, 18000);
     void loadGeoGebraScript()
       .then(() => {
-        if (cancelled || !window.GGBApplet) return;
-        const applet = new window.GGBApplet(
+        if (cancelled || timedOut) return;
+        if (!window.GGBApplet) {
+          throw new Error("لم تُحمّل واجهة GeoGebra البرمجية.");
+        }
+
+        applet = new window.GGBApplet(
           {
             appName: "graphing",
             width: 760,
@@ -135,28 +143,38 @@ export default function GeoGebraPlot({
             enableFileFeatures: false,
             language: "ar",
             country: "JO",
+            disableJavaScript: true,
             appletOnLoad: api => {
-              if (cancelled) return;
+              if (cancelled || timedOut) return;
+              if (timeoutId !== undefined) window.clearTimeout(timeoutId);
               api.setErrorDialogsActive?.(false);
-              const accepted = api.evalCommand(safeCommand);
+
+              for (const safeCommand of commands) {
+                try {
+                  if (!api.evalCommand(safeCommand)) {
+                    fail(`لم يقبل GeoGebra الأمر المتحقق: ${safeCommand}`);
+                    return;
+                  }
+                } catch {
+                  fail("تعذر تنفيذ أحد أوامر الرسم المتحققة في GeoGebra.");
+                  return;
+                }
+              }
               if (!cancelled) {
-                if (accepted) setStatus("تم رسم المعادلة. يمكنك استكشاف الرسم وتعديله.");
-                else setError("لم يقبل GeoGebra هذه المعادلة؛ راجعي الصيغة قبل إعادة المحاولة.");
+                setStatus(
+                  "تم رسم الأوامر المتحققة. يمكنك استكشاف الرسم وتعديله."
+                );
               }
             },
           },
           true
         );
+
         applet.inject(elementId);
-        timeout = window.setTimeout(() => {
-          if (!cancelled) setStatus(current =>
-            current === "جارٍ تجهيز التمثيل…" ? "قد يتأخر تحميل الرسم؛ تحققي من الاتصال." : current
-          );
-        }, 18000);
       })
       .catch(loadError => {
-        if (!cancelled) {
-          setError(
+        if (!cancelled && !timedOut) {
+          fail(
             loadError instanceof Error
               ? loadError.message
               : "تعذر تحميل GeoGebra."
@@ -166,9 +184,17 @@ export default function GeoGebraPlot({
 
     return () => {
       cancelled = true;
-      window.clearTimeout(timeout);
+      timedOut = true;
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      try {
+        if (applet?.remove) applet.remove();
+        else applet?.destroy?.();
+      } catch {
+        // إزالة عقدة التطبيق أدناه هي مسار التنظيف الاحتياطي.
+      }
+      document.getElementById(elementId)?.replaceChildren();
     };
-  }, [elementId, safeCommand]);
+  }, [commandKey, elementId, retryCount, safePlan?.reason]);
 
   return (
     <section className="geogebra-panel" aria-labelledby={`${elementId}-title`}>
@@ -179,7 +205,7 @@ export default function GeoGebraPlot({
           </span>
           <div>
             <h3 id={`${elementId}-title`}>تمثيل GeoGebra</h3>
-            <p>سيُرسل هذا التعبير الرياضي فقط إلى خدمة GeoGebra الخارجية.</p>
+            <p>ستُرسل أوامر الرسم المتحققة فقط إلى خدمة GeoGebra الخارجية.</p>
           </div>
         </div>
         <button
@@ -191,9 +217,24 @@ export default function GeoGebraPlot({
           <X size={17} aria-hidden="true" />
         </button>
       </header>
-      <div className="geogebra-equation" dir="ltr">
-        {safeCommand ?? "صيغة غير متاحة"}
-      </div>
+      {safePlan ? (
+        <div className="geogebra-plan">
+          {safePlan.reason && (
+            <p className="geogebra-plan-reason">{safePlan.reason}</p>
+          )}
+          <ol className="geogebra-plan-commands" dir="ltr">
+            {safePlan.commands.map(safeCommand => (
+              <li key={safeCommand}>
+                <code>{safeCommand}</code>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ) : (
+        <div className="geogebra-equation" dir="ltr">
+          صيغة غير متاحة
+        </div>
+      )}
       {!error && (
         <div className="geogebra-status" role="status" aria-live="polite">
           {status === "جارٍ تجهيز التمثيل…" && (
@@ -202,7 +243,22 @@ export default function GeoGebraPlot({
           <span>{status}</span>
         </div>
       )}
-      {error && <div className="error-message" role="alert">{error}</div>}
+      {error && (
+        <div className="error-message" role="alert">
+          <span>{error}</span>
+          <button
+            type="button"
+            className="btn btn-secondary btn-small geogebra-retry"
+            onClick={() => {
+              setError("");
+              setStatus("جارٍ تجهيز التمثيل…");
+              setRetryCount(value => value + 1);
+            }}
+          >
+            إعادة المحاولة
+          </button>
+        </div>
+      )}
       <div id={elementId} className="geogebra-applet" />
       {error && (
         <a

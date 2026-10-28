@@ -14,6 +14,7 @@ type Props = {
   idPrefix: string;
   compact?: boolean;
   advancedCollapsed?: boolean;
+  variant?: "default" | "embedded";
 };
 
 const gradeOptions = [
@@ -29,6 +30,7 @@ export default function StudyScopeFilters({
   idPrefix,
   compact = false,
   advancedCollapsed = false,
+  variant = "default",
 }: Props) {
   const [options, setOptions] = useState<StudyOptions>({
     schoolYears: [],
@@ -89,13 +91,6 @@ export default function StudyScopeFilters({
           : value.editionNumber;
     patch({ editionYear, editionNumber });
   };
-  const semesterLabel =
-    value.semester === "1"
-      ? "الفصل الأول"
-      : value.semester === "2"
-        ? "الفصل الثاني"
-        : "الفصلان";
-
   const advancedFields = (
     <div className="study-scope-advanced-grid">
       <label className="study-scope-field" htmlFor={`${idPrefix}-school-year`}>
@@ -170,29 +165,22 @@ export default function StudyScopeFilters({
           <ChevronDown size={15} aria-hidden="true" />
         </span>
       </label>
-      <label className="study-scope-field" htmlFor={`${idPrefix}-semester`}>
-        <span>الفصل الدراسي</span>
-        <span className="study-scope-select">
-          <select
-            id={`${idPrefix}-semester`}
-            value={value.semester}
-            onChange={event =>
-              setSemester(event.target.value as StudyScope["semester"])
-            }
-          >
-            <option value="all">الفصلان</option>
-            <option value="1">الفصل الأول</option>
-            <option value="2">الفصل الثاني</option>
-          </select>
-          <ChevronDown size={15} aria-hidden="true" />
-        </span>
-      </label>
     </div>
   );
 
   return (
     <div
-      className={`study-scope-grid${compact ? " is-compact" : ""}`}
+      className={`study-scope-grid${compact ? " is-compact" : ""}${variant === "embedded" ? " study-scope-grid--embedded" : ""}`}
+      style={
+        variant === "embedded"
+          ? {
+              padding: 0,
+              border: 0,
+              borderRadius: 0,
+              background: "transparent",
+            }
+          : undefined
+      }
       aria-label="اختيار نطاق الدراسة"
     >
       <label className="study-scope-field" htmlFor={`${idPrefix}-grade`}>
@@ -208,6 +196,23 @@ export default function StudyScopeFilters({
                 الصف {grade}
               </option>
             ))}
+          </select>
+          <ChevronDown size={15} aria-hidden="true" />
+        </span>
+      </label>
+      <label className="study-scope-field" htmlFor={`${idPrefix}-semester`}>
+        <span>الفصل الدراسي</span>
+        <span className="study-scope-select">
+          <select
+            id={`${idPrefix}-semester`}
+            value={value.semester}
+            onChange={event =>
+              setSemester(event.target.value as StudyScope["semester"])
+            }
+          >
+            <option value="all">الفصلان</option>
+            <option value="1">الفصل الأول</option>
+            <option value="2">الفصل الثاني</option>
           </select>
           <ChevronDown size={15} aria-hidden="true" />
         </span>
@@ -238,9 +243,9 @@ export default function StudyScopeFilters({
       {advancedCollapsed ? (
         <details className="study-scope-advanced">
           <summary>
-            خيارات العام والطبعة والفصل{" "}
+            خيارات العام والطبعة المتقدمة{" "}
             <span>
-              {semesterLabel} ·{" "}
+              {value.academicYear || "العام غير محدد"} ·{" "}
               {value.editionYear
                 ? labelEdition(value.editionYear)
                 : "كل الطبعات"}

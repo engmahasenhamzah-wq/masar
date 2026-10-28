@@ -10,6 +10,7 @@ import {
 import { Link } from "wouter";
 import { SiteFrame } from "@/components/masar/SiteFrame";
 import { useMasar } from "@/contexts/MasarContext";
+import LilacAccent from "@/components/masar/LilacAccent";
 
 const tracks = [
   {
@@ -60,7 +61,8 @@ export default function Home() {
             </p>
             <div className="hero-actions">
               <Link href="/training?grade=10" className="btn btn-primary">
-                ابدئي اختبارًا ذاتيًا <ArrowUpLeft size={18} aria-hidden="true" />
+                ابدئي اختبارًا ذاتيًا{" "}
+                <ArrowUpLeft size={18} aria-hidden="true" />
               </Link>
               <Link href="/assistant" className="btn btn-secondary">
                 اسألي مساعد مسار <Bot size={17} aria-hidden="true" />
@@ -68,10 +70,13 @@ export default function Home() {
             </div>
             <div className="hero-note">
               <ShieldCheck size={17} aria-hidden="true" />
-              <span>لا نعرض سؤالًا منهجيًا إلا إذا كان مصدره قابلًا للتحقق.</span>
+              <span>
+                لا نعرض سؤالًا منهجيًا إلا إذا كان مصدره قابلًا للتحقق.
+              </span>
             </div>
           </div>
           <div className="hero-art">
+            <LilacAccent className="home-lilac-accent" />
             <img
               src="/manus-storage/async-images/8ksNRnsbe3F2ViCx5vWJ8T/image-1.webp"
               alt="رسم تعليمي لكتاب مفتوح ومسار هندسي وأشكال رياضية بألوان زيتية وبيج"
@@ -83,14 +88,19 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="section-block" aria-labelledby="training-paths-title">
+        <section
+          className="section-block"
+          aria-labelledby="training-paths-title"
+        >
           <div className="section-heading">
             <div>
               <div className="eyebrow">
                 <span className="eyebrow-line" /> تعلّمي بطريقتك
               </div>
               <h2 id="training-paths-title">اختاري مسار التدريب</h2>
-              <p>الصف العاشر هو الأولوية؛ وتظهر الوحدات بحسب ما تم التحقق منه.</p>
+              <p>
+                الصف العاشر هو الأولوية؛ وتظهر الوحدات بحسب ما تم التحقق منه.
+              </p>
             </div>
           </div>
           <div className="track-grid">
@@ -142,8 +152,8 @@ export default function Home() {
             <div>
               <h3>مساعد مسار</h3>
               <p>
-                اسألي عن مسألة، اطلبي تلميحًا، أو انتقلي من الشرح إلى تمثيل رياضي
-                تفاعلي عند توفر صيغة واضحة.
+                اسألي عن مسألة، اطلبي تلميحًا، أو انتقلي من الشرح إلى تمثيل
+                رياضي تفاعلي عند توفر صيغة واضحة.
               </p>
               <Link className="arrow-link" href="/assistant">
                 افتحي المحادثة <ArrowUpLeft size={16} aria-hidden="true" />

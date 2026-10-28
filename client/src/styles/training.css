@@ -1,0 +1,244 @@
+.training-tabs {
+  display: flex;
+  gap: 0.35rem;
+  margin: 0 0 1.15rem;
+  padding: 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: 0.95rem;
+  background: var(--paper);
+}
+
+.training-tab {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.7rem;
+  padding: 0.55rem 0.8rem;
+  border: 0;
+  border-radius: 0.7rem;
+  color: var(--muted);
+  background: transparent;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.training-tab[aria-selected="true"] {
+  color: var(--olive-deep);
+  background: color-mix(in srgb, var(--lilac, #9277b9) 18%, var(--paper));
+  box-shadow: inset 0 -2px 0 var(--gold, #c49a4b);
+}
+
+:root.dark .training-tab[aria-selected="true"] {
+  color: var(--text);
+}
+
+.study-scope-grid.study-scope-grid--embedded {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.training-report-shell {
+  display: grid;
+  gap: 1.15rem;
+}
+
+.training-report-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.2rem;
+  border: 1px solid color-mix(in srgb, var(--lilac, #9277b9) 36%, var(--line));
+  border-radius: 1.15rem;
+  background: color-mix(in srgb, var(--lilac, #9277b9) 8%, var(--paper));
+}
+
+.training-report-header h2 {
+  margin: 0.25rem 0 0;
+  font-family: "Cairo", sans-serif;
+}
+
+.training-report-header p {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+}
+
+.training-report-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+.training-report-metric {
+  padding: 0.95rem;
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  background: var(--paper);
+}
+
+.training-report-metric span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.training-report-metric strong {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--olive-deep);
+  font:
+    800 1.35rem "Cairo",
+    sans-serif;
+}
+
+:root.dark .training-report-metric strong {
+  color: var(--olive);
+}
+
+.training-report-section {
+  padding: 1.15rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--paper);
+}
+
+.training-report-section h3 {
+  margin: 0 0 0.8rem;
+  font:
+    800 1.1rem "Cairo",
+    sans-serif;
+}
+
+.training-skill-list {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.training-skill-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 0.8fr) 1fr auto;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.training-skill-row > span:first-child {
+  font-weight: 700;
+}
+
+.training-skill-bar {
+  height: 0.55rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--paper-soft);
+}
+
+.training-skill-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    var(--lilac, #9277b9),
+    var(--gold, #c49a4b)
+  );
+}
+
+.training-skill-row small {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.training-report-recommendations {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.training-report-recommendations li {
+  padding: 0.65rem 0.75rem;
+  border-inline-start: 3px solid var(--gold, #c49a4b);
+  color: var(--muted);
+  background: color-mix(in srgb, var(--gold, #c49a4b) 10%, var(--paper));
+}
+
+.training-report-mistakes {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.training-report-mistake {
+  padding: 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, var(--line));
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, var(--danger-soft) 45%, var(--paper));
+}
+
+.training-report-mistake h4 {
+  margin: 0 0 0.35rem;
+  font:
+    700 1rem/1.6 "Cairo",
+    sans-serif;
+}
+
+.training-report-mistake p {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+}
+
+.training-report-mistake .arrow-link {
+  margin-top: 0.55rem;
+}
+
+@media (max-width: 760px) {
+  .training-report-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .training-report-header {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 560px) {
+  .training-tabs {
+    overflow-x: auto;
+  }
+
+  .training-tab {
+    flex: 0 0 auto;
+    min-width: 9.5rem;
+  }
+
+  .training-report-metrics,
+  .training-skill-row {
+    grid-template-columns: 1fr;
+  }
+
+  .training-skill-row small {
+    justify-self: start;
+  }
+}
+
+.training-heading-aside {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.training-heading-aside .training-lilac-accent {
+  width: 90px;
+  height: 90px;
+  flex: 0 0 90px;
+}
+@media (max-width: 560px) {
+  .training-heading-aside .training-lilac-accent {
+    width: 65px;
+    height: 65px;
+    flex-basis: 65px;
+  }
+}

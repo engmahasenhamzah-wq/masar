@@ -1,3 +1,5 @@
+import type { GeoGebraPlan } from "./geogebra";
+
 export interface LearningSource {
   id: string;
   title: string;
@@ -31,6 +33,8 @@ export interface AssistantReply {
   model: string;
   verifiedContext: boolean;
   webUsed: boolean;
+  imageRead?: boolean;
+  geogebra?: GeoGebraPlan;
   warnings: string[];
   elapsedMs: number;
   tools: string[];
@@ -68,6 +72,7 @@ export interface AssistantStatus {
   live: boolean;
   model: string;
   webSearchAvailable: boolean;
+  visionAvailable?: boolean;
   catalogStats: {
     sources: number;
     verified2026: number;

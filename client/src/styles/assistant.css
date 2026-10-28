@@ -56,7 +56,10 @@
 
 .assistant-sidebar-brand strong,
 .assistant-mobile-brand strong {
-  font: 800 1.08rem/1.1 "Cairo", "Tajawal", sans-serif;
+  font:
+    800 1.08rem/1.1 "Cairo",
+    "Tajawal",
+    sans-serif;
   letter-spacing: -0.035em;
 }
 
@@ -293,7 +296,10 @@
 .assistant-hero h1 {
   max-width: 680px;
   margin: 0.42rem 0 0.35rem;
-  font: 800 clamp(1.75rem, 3.6vw, 2.8rem) / 1.25 "Cairo", "Tajawal", sans-serif;
+  font:
+    800 clamp(1.75rem, 3.6vw, 2.8rem) / 1.25 "Cairo",
+    "Tajawal",
+    sans-serif;
   letter-spacing: -0.05em;
 }
 
@@ -570,7 +576,9 @@
 
 .assistant-empty-thread h2 {
   margin: 0.8rem 0 0.25rem;
-  font: 800 1.35rem "Cairo", sans-serif;
+  font:
+    800 1.35rem "Cairo",
+    sans-serif;
   letter-spacing: -0.025em;
 }
 
@@ -874,7 +882,9 @@
 }
 
 @keyframes assistant-spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .assistant-error,
@@ -1027,7 +1037,9 @@
 
 .assistant-rail-heading h2 {
   margin: 0;
-  font: 800 0.98rem "Cairo", sans-serif;
+  font:
+    800 0.98rem "Cairo",
+    sans-serif;
 }
 
 .assistant-rail-heading p {
@@ -1209,7 +1221,9 @@
 }
 
 .assistant-catalog-stats strong {
-  font: 800 1rem "Cairo", sans-serif;
+  font:
+    800 1rem "Cairo",
+    sans-serif;
 }
 
 .assistant-catalog-stats span {
@@ -1526,7 +1540,6 @@
   }
 }
 
-
 .geogebra-panel {
   display: grid;
   gap: 0.75rem;
@@ -1546,7 +1559,10 @@
 }
 .geogebra-panel-title h3 {
   margin: 0;
-  font: 700 1rem "Cairo", "Tajawal", sans-serif;
+  font:
+    700 1rem "Cairo",
+    "Tajawal",
+    sans-serif;
 }
 .geogebra-panel-title p {
   margin: 0.1rem 0 0;
@@ -1645,3 +1661,143 @@
 :root.dark .assistant-source-proof > a {
   color: #c3d19b;
 }
+
+.assistant-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.7rem;
+}
+.assistant-attachments > small {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+.assistant-attach-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--lilac) 45%, var(--line));
+  border-radius: 0.7rem;
+  color: var(--lilac);
+  background: var(--lilac-soft);
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.assistant-attach-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.assistant-image-preview {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  background: var(--paper);
+}
+.assistant-image-preview > img {
+  width: 80px;
+  height: 72px;
+  border-radius: 0.5rem;
+  object-fit: contain;
+  background: white;
+}
+.assistant-image-preview > div {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.assistant-image-preview strong {
+  font-size: 0.8rem;
+}
+.assistant-image-preview span,
+.assistant-image-preview small {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+.assistant-image-preview > button {
+  margin-inline-start: auto;
+}
+.assistant-message-image {
+  display: block;
+  width: min(100%, 440px);
+  max-height: 340px;
+  object-fit: contain;
+  border-radius: 0.65rem;
+  background: white;
+  margin-bottom: 0.65rem;
+}
+.assistant-auto-plot {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  color: var(--text);
+  font-size: 0.8rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}
+.assistant-auto-plot input {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  margin-top: 0.2rem;
+  accent-color: var(--olive);
+}
+.assistant-auto-plot span {
+  display: grid;
+}
+.assistant-auto-plot small {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.assistant-result-badge.is-image {
+  color: var(--lilac);
+  background: var(--lilac-soft);
+  border-color: transparent;
+}
+.assistant-brand-mark,
+.assistant-empty-icon {
+  box-shadow: 0 0 0 2px var(--gold-soft);
+}
+.assistant-kicker,
+.assistant-hero h1 {
+  color: var(--olive-deep);
+}
+.assistant-empty-icon {
+  background: var(--lilac-soft);
+  color: var(--lilac);
+  border-color: color-mix(in srgb, var(--lilac) 40%, var(--line));
+}
+.assistant-rail-icon {
+  color: var(--gold);
+  background: var(--gold-soft);
+}
+.assistant-new-chat {
+  border-color: color-mix(in srgb, var(--lilac) 40%, var(--line));
+}
+.assistant-geogebra-action {
+  color: var(--lilac);
+  border-color: color-mix(in srgb, var(--lilac) 40%, var(--line));
+}
+@media (max-width: 560px) {
+  .assistant-image-preview {
+    gap: 0.4rem;
+  }
+  .assistant-image-preview > img {
+    width: 62px;
+    height: 62px;
+  }
+  .assistant-attachments > small {
+    flex-basis: 100%;
+  }
+}
+
+.assistant-controls-card > .study-scope-grid { grid-column: 1 / -1; width: 100%; min-width: 0; }
+.assistant-controls-card .assistant-mode-field { grid-column: 1 / 3; }
+@media (max-width: 560px) { .assistant-controls-card .assistant-mode-field { grid-column: 1 / -1; } }

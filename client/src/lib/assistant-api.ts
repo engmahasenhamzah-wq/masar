@@ -1,10 +1,12 @@
 import type { StudyOptions } from "@shared/study-scope";
+import { validateGeoGebraPlan, type GeoGebraPlan } from "@shared/geogebra";
 
 export type AssistantRole = "user" | "assistant";
 
 export type AssistantMessage = {
   role: AssistantRole;
   content: string;
+  image?: string;
 };
 
 export type AssistantMode = "hint" | "solution" | "explain";
@@ -14,6 +16,7 @@ export type MasarStatus = {
   live: boolean;
   model: string;
   webSearchAvailable: boolean;
+  visionAvailable?: boolean;
   catalogStats: {
     sources: number;
     verified2026: number;
@@ -27,6 +30,9 @@ export type MasarStatus = {
   limits: {
     messages: number;
     inputCharacters: number;
+    conversationCharacters?: number;
+    images?: number;
+    imageBytes?: number;
   };
   notice?: string;
 };
@@ -57,6 +63,8 @@ export type MasarChatResponse = {
   model: string;
   verifiedContext: boolean;
   webUsed: boolean;
+  imageRead?: boolean;
+  geogebra?: GeoGebraPlan;
   warnings: string[];
   elapsedMs: number;
   tools: string[];
@@ -149,6 +157,7 @@ function isStatus(value: unknown): value is MasarStatus {
     isBoolean(value.live) &&
     isString(value.model) &&
     isBoolean(value.webSearchAvailable) &&
+    (value.visionAvailable === undefined || isBoolean(value.visionAvailable)) &&
     isRecord(catalogStats) &&
     hasKeys(catalogStats, ["sources", "verified2026", "grades"]) &&
     isNumber(catalogStats.sources) &&
@@ -205,6 +214,9 @@ function isChatResponse(value: unknown): value is MasarChatResponse {
     isString(value.model) &&
     isBoolean(value.verifiedContext) &&
     isBoolean(value.webUsed) &&
+    (value.imageRead === undefined || isBoolean(value.imageRead)) &&
+    (value.geogebra === undefined ||
+      validateGeoGebraPlan(value.geogebra) !== null) &&
     Array.isArray(value.warnings) &&
     value.warnings.every(isString) &&
     isNumber(value.elapsedMs) &&
