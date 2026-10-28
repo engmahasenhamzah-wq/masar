@@ -78,8 +78,8 @@ export default function LiveServiceState() {
         <Link href="/assistant" className="btn btn-primary btn-small">
           فتح المساعد
         </Link>
-        <Link href="/sources" className="btn btn-secondary btn-small">
-          مكتبة المصادر
+        <Link href="/feedback?review=sources" className="btn btn-secondary btn-small">
+          مراجعة المصادر
         </Link>
         <button
           type="button"

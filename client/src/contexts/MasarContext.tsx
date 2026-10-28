@@ -11,6 +11,7 @@ export type TestQuestion = Omit<(typeof demoQuestions)[number], "category"> & {
   sourceReference?: string;
   unit?: string;
   lesson?: string;
+  difficulty?: string;
 };
 
 export interface SiteInfo {
@@ -34,7 +35,7 @@ export interface QuizSession {
   answers: Record<string, string[]>;
   secondsRemaining: number;
   reviewAllowed: boolean;
-  origin: "sample" | "teacher";
+  origin: "sample" | "teacher" | "generated";
 }
 
 export interface FeedbackMessage {
@@ -66,7 +67,30 @@ export interface PracticeTest {
   skill: string;
 }
 
+export interface TeacherAssignment {
+  id: string;
+  type: "homework" | "test";
+  title: string;
+  grade: string;
+  unit: string;
+  instructions: string;
+  dueAt: string;
+  duration: number;
+  questions?: TestQuestion[];
+}
+
+export interface StudyScope {
+  grade: string;
+  academicYear: string;
+  editionYear: string;
+  editionNumber: "all" | "first" | "second";
+  semester: "all" | "1" | "2";
+  unit: string;
+}
+
 interface MasarContextValue {
+  studyScope: StudyScope;
+  updateStudyScope: (next: StudyScope) => void;
   siteInfo: SiteInfo;
   updateSiteInfo: (next: SiteInfo) => void;
   pointRules: PointRules;
@@ -75,7 +99,8 @@ interface MasarContextValue {
   startQuiz: (
     mode: "practice" | "timed",
     questions?: TestQuestion[],
-    duration?: number
+    duration?: number,
+    origin?: "teacher" | "generated"
   ) => void;
   chooseAnswer: (
     questionId: string,
@@ -108,12 +133,24 @@ interface MasarContextValue {
   practiceTests: PracticeTest[];
   addPracticeTest: (test: Omit<PracticeTest, "id">) => void;
   removePracticeTest: (id: string) => void;
+  assignments: TeacherAssignment[];
+  addAssignment: (assignment: Omit<TeacherAssignment, "id">) => void;
+  removeAssignment: (id: string) => void;
 }
 
 const defaultSiteInfo: SiteInfo = {
   studentName: "ليلاس العيايدة",
-  teacherName: "هند اللرغوثي",
+  teacherName: "هند البرغوثي",
   schoolName: "الرباحية الشمالية الثانوية المختلطة",
+};
+
+const defaultStudyScope: StudyScope = {
+  grade: "10",
+  academicYear: "2026-2027",
+  editionYear: "2026",
+  editionNumber: "second",
+  semester: "1",
+  unit: "",
 };
 
 const defaultPointRules: PointRules = {
@@ -138,6 +175,7 @@ const MasarContext = createContext<MasarContextValue | undefined>(undefined);
 
 export function MasarProvider({ children }: { children: React.ReactNode }) {
   const [siteInfo, setSiteInfo] = useState(defaultSiteInfo);
+  const [studyScope, setStudyScope] = useState(defaultStudyScope);
   const [pointRules, setPointRules] = useState(defaultPointRules);
   const [quiz, setQuiz] = useState(emptyQuiz);
   const [entries, setEntries] = useState<CurriculumEntry[]>([]);
@@ -148,15 +186,18 @@ export function MasarProvider({ children }: { children: React.ReactNode }) {
   const [activeQuestions, setActiveQuestions] =
     useState<TestQuestion[]>(demoQuestions);
   const [practiceTests, setPracticeTests] = useState<PracticeTest[]>([]);
+  const [assignments, setAssignments] = useState<TeacherAssignment[]>([]);
 
   const value = useMemo<MasarContextValue>(
     () => ({
+      studyScope,
+      updateStudyScope: next => setStudyScope(next),
       siteInfo,
       updateSiteInfo: next => setSiteInfo(next),
       pointRules,
       updatePointRules: next => setPointRules(next),
       quiz,
-      startQuiz: (mode, questions, duration = 300) => {
+      startQuiz: (mode, questions, duration = 300, origin) => {
         if (questions && questions.length === 0) return;
         setActiveQuestions(questions ?? demoQuestions);
         setQuiz({
@@ -167,7 +208,7 @@ export function MasarProvider({ children }: { children: React.ReactNode }) {
           answers: {},
           secondsRemaining: duration,
           reviewAllowed: pointRules.allowReview,
-          origin: questions ? "teacher" : "sample",
+          origin: questions ? (origin ?? "teacher") : "sample",
         });
       },
       chooseAnswer: (questionId, choiceId, multiple) =>
@@ -251,8 +292,17 @@ export function MasarProvider({ children }: { children: React.ReactNode }) {
         ]),
       removePracticeTest: id =>
         setPracticeTests(current => current.filter(test => test.id !== id)),
+      assignments,
+      addAssignment: assignment =>
+        setAssignments(current => [
+          { ...assignment, id: crypto.randomUUID() },
+          ...current,
+        ]),
+      removeAssignment: id =>
+        setAssignments(current => current.filter(item => item.id !== id)),
     }),
     [
+      studyScope,
       siteInfo,
       pointRules,
       quiz,
@@ -263,6 +313,7 @@ export function MasarProvider({ children }: { children: React.ReactNode }) {
       recommendations,
       activeQuestions,
       practiceTests,
+      assignments,
     ]
   );
 

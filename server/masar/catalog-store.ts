@@ -7,6 +7,8 @@ import {
 } from "../../drizzle/schema";
 import { getDb } from "../db";
 import type { LearningSource, AssistantSource } from "../../shared/masar";
+import { GRADE10_UNITS } from "../../shared/grade10-curriculum";
+import { grade10ScopeIsValid } from "../../shared/grade10-units";
 import { createHash, randomUUID } from "node:crypto";
 
 export const sha256 = (value: string | Buffer) =>
@@ -223,44 +225,164 @@ export function queryTerms(question: string): string[] {
   ].slice(0, 8);
 }
 
+export interface StudyFilters {
+  academicYear?: string;
+  editionYear?: string;
+  editionNumber?: "all" | "first" | "second";
+  semester?: "all" | "1" | "2";
+  unit?: string;
+  category?: "jordan" | "pisa" | "international";
+}
+
+export function normalizeArabicSearch(value: string) {
+  return value
+    .normalize("NFKC")
+    .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u200B-\u200F\uFEFF]/g, "")
+    .replace(/[أإآ]/g, "ا")
+    .toLocaleLowerCase("ar");
+}
+
+export function grade10PassageMatchesUnit(
+  unitName: string,
+  semester: string,
+  documentTitle: string,
+  documentKind: string,
+  page: number
+) {
+  const unit = GRADE10_UNITS.find(
+    candidate => candidate.name === unitName && candidate.semester === semester
+  );
+  if (!unit) return false;
+  const isWorkbook = /تمارين|workbook/i.test(
+    `${documentTitle} ${documentKind}`
+  );
+  const startPage = isWorkbook ? unit.workbookPage : unit.studentBookPage;
+  if (!startPage) return false;
+  const nextUnit = GRADE10_UNITS.find(
+    candidate =>
+      candidate.semester === unit.semester &&
+      candidate.number === unit.number + 1
+  );
+  const nextPage = nextUnit
+    ? isWorkbook
+      ? nextUnit.workbookPage
+      : nextUnit.studentBookPage
+    : undefined;
+  return page >= startPage && (nextPage === undefined || page < nextPage);
+}
+
 export async function retrievePassages(
   question: string,
   grade = "",
-  sourceIds: string[] = []
+  sourceIds: string[] = [],
+  filters: StudyFilters = {}
 ) {
+  if (
+    grade === "10" &&
+    !grade10ScopeIsValid(filters.unit ?? "", filters.semester)
+  )
+    return [];
   const db = await database();
-  const terms = queryTerms(question);
+  const unitTerms = filters.unit ? queryTerms(filters.unit) : [];
+  const questionTerms = queryTerms(question);
+  const terms = [...new Set([...unitTerms, ...questionTerms])].slice(0, 12);
   if (!terms.length && !sourceIds.length) return [];
+  const verifiedGrade10Unit =
+    grade === "10" && filters.unit
+      ? GRADE10_UNITS.find(
+          unit =>
+            unit.name === filters.unit &&
+            (filters.semester === "all" ||
+              !filters.semester ||
+              unit.semester === filters.semester)
+        )
+      : undefined;
   const conditions = [eq(learningSources.contentStatus, "indexed")];
   if (grade) conditions.push(eq(learningSources.grade, grade));
+  if (filters.category)
+    conditions.push(eq(learningSources.category, filters.category));
   if (sourceIds.length)
     conditions.push(inArray(learningSources.id, sourceIds.slice(0, 6)));
-  if (terms.length)
+  if (filters.academicYear) {
+    const years = filters.academicYear.match(/^(20\d{2})-(20\d{2})$/);
+    if (years) {
+      const pattern = `%${years[1]}%${years[2]}%`;
+      conditions.push(
+        or(
+          like(learningSources.editionEvidence, pattern),
+          like(learningSources.verificationNote, pattern),
+          like(learningSources.title, pattern),
+          like(learningSources.url, `%${years[1]}-${years[2]}%`)
+        )!
+      );
+    }
+  }
+  if (filters.semester !== "all" && filters.semester) {
+    const semesterWord = filters.semester === "1" ? "الأول" : "الثاني";
     conditions.push(
       or(
-        ...terms.map(term =>
-          like(sourcePassages.content, `%${term.replace(/[\\%_]/g, "")}%`)
-        )
+        like(learningSources.semester, `%${semesterWord}%`),
+        like(learningSources.title, `%${semesterWord}%`)
       )!
     );
+  }
   const rows = await db
     .select({ source: learningSources, passage: sourcePassages })
     .from(sourcePassages)
     .innerJoin(learningSources, eq(sourcePassages.sourceId, learningSources.id))
     .where(and(...conditions))
-    .limit(60);
+    .limit(1000);
+  const editionMatch = (source: (typeof rows)[number]["source"]) => {
+    if (!filters.editionYear) return true;
+    const primary = source.editionYear.match(/20\d{2}/)?.[0] ?? "";
+    if (filters.editionYear === "2020-2025")
+      return (
+        primary === "2020" &&
+        /2025/.test(`${source.editionYear} ${source.editionEvidence}`)
+      );
+    return primary === filters.editionYear;
+  };
+  const editionNumberMatch = (source: (typeof rows)[number]["source"]) => {
+    if (!filters.editionNumber || filters.editionNumber === "all") return true;
+    const fileYear = source.editionYear.match(/20\d{2}/)?.[0] ?? "";
+    const evidence = `${source.editionYear} ${source.editionEvidence}`.split(
+      /سجل الوزارة|سجل وزارة|كتيّب الوزارة|كتيب الوزارة/,
+      1
+    )[0];
+    if (filters.editionNumber === "first")
+      return (
+        fileYear !== "2026" &&
+        /الطبعة الأولى|طبعة أولى|طبعة اولى|تجريبية/i.test(evidence)
+      );
+    return fileYear === "2026" && /الطبعة الثانية|طبعة ثانية/i.test(evidence);
+  };
   const ranked = rows
+    .filter(row => {
+      if (!editionMatch(row.source) || !editionNumberMatch(row.source))
+        return false;
+      if (!verifiedGrade10Unit) return true;
+      return grade10PassageMatchesUnit(
+        verifiedGrade10Unit.name,
+        verifiedGrade10Unit.semester,
+        row.source.title,
+        row.source.documentKind,
+        row.passage.page
+      );
+    })
     .map(row => ({
       ...row,
-      score: terms.reduce(
-        (n, term) =>
-          n +
-          (row.passage.content.match(
-            new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi")
-          )?.length ?? 0),
-        0
-      ),
+      score: terms.reduce((score, term) => {
+        const normalizedTerm = normalizeArabicSearch(term);
+        if (normalizedTerm.length < 2) return score;
+        const normalizedContent = normalizeArabicSearch(row.passage.content);
+        const occurrences = normalizedContent.split(normalizedTerm).length - 1;
+        return score + (unitTerms.includes(term) ? 3 : 1) * occurrences;
+      }, 0),
     }))
+    .filter(
+      row =>
+        Boolean(verifiedGrade10Unit) || row.score > 0 || sourceIds.length > 0
+    )
     .sort((a, b) => b.score - a.score)
     .slice(0, 6);
   return ranked.map(

@@ -1,24 +1,31 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Link } from "wouter";
 import {
-  CircleUserRound,
-  GraduationCap,
+  ArrowUpLeft,
+  Eye,
+  EyeOff,
   KeyRound,
   ShieldCheck,
-  Upload,
-  UserRoundCog,
+  UserRound,
 } from "lucide-react";
 import { PageHeading, SiteFrame } from "@/components/masar/SiteFrame";
 
 export default function Auth() {
   const [mode, setMode] = useState<"login" | "signup">("login");
-  const [message, setMessage] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [avatarName, setAvatarName] = useState("");
+  const [notice, setNotice] = useState("");
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const switchMode = (next: "login" | "signup") => {
+    setMode(next);
+    setShowPassword(false);
+    setNotice("");
+  };
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setMessage(
-      "هذه واجهة معاينة فقط: لم يُنشأ حساب، ولم تُرسل أو تُحفظ بيانات الدخول أو الصورة."
+    setNotice(
+      "تم التحقق من النموذج فقط. لا يوجد اتصال بحسابات فعلية، ولم تُرسل بياناتك أو تُحفظ."
     );
   };
 
@@ -26,55 +33,50 @@ export default function Auth() {
     <SiteFrame active="home">
       <div className="page-container">
         <PageHeading
-          eyebrow="مساحة آمنة لكل متعلم"
-          title={mode === "login" ? "تسجيل الدخول" : "إنشاء حساب"}
-          description="صمّمت هذه الواجهة لشرح خطوات الحساب فقط. لا تستخدم بريدًا إلكترونيًا أو كلمة مرور حقيقية في النموذج الأولي."
+          eyebrow="مساحتك التعليمية"
+          title={mode === "login" ? "متابعة التعلّم" : "إنشاء حساب جديد"}
+          description="دخول مختصر للمتعلم؛ يمكن متابعة التدريب دون إنشاء حساب في هذه المعاينة."
         />
         <section className="form-card narrow" aria-labelledby="auth-title">
           <div
             className="segmented-control"
             role="group"
-            aria-label="اختيار التسجيل أو الدخول"
+            aria-label="اختيار تسجيل الدخول أو إنشاء حساب"
           >
             <button
               type="button"
               aria-pressed={mode === "login"}
-              onClick={() => {
-                setMode("login");
-                setMessage("");
-              }}
+              onClick={() => switchMode("login")}
             >
               تسجيل الدخول
             </button>
             <button
               type="button"
               aria-pressed={mode === "signup"}
-              onClick={() => {
-                setMode("signup");
-                setMessage("");
-              }}
+              onClick={() => switchMode("signup")}
             >
-              إنشاء حساب
+              حساب جديد
             </button>
           </div>
-          <h2
-            id="auth-title"
-            style={{ fontFamily: "Cairo, sans-serif", marginBottom: ".2rem" }}
-          >
-            {mode === "login" ? "أهلًا بعودتك" : "ابدأ رحلتك في مسار"}
+
+          <h2 id="auth-title" className="auth-title">
+            {mode === "login" ? "أهلًا بعودتك" : "ابدئي في مسار"}
           </h2>
-          <p style={{ color: "var(--muted)", marginTop: 0 }}>
-            التسجيل الحقيقي يحتاج إلى خادم وقاعدة بيانات وإعداد خدمة البريد وفق
-            إعدادات آمنة.
+          <p className="auth-intro">
+            {mode === "login"
+              ? "أدخلي بريدك وكلمة المرور للمتابعة."
+              : "أنشئي اسمًا يظهر لكِ في مساحتك التعليمية."}
           </p>
-          <div className="inline-notice" style={{ marginBottom: "1rem" }}>
-            <KeyRound size={18} />
+
+          <div className="inline-notice auth-security" role="note">
+            <KeyRound size={18} aria-hidden="true" />
             <p>
-              <strong>حماية بياناتك:</strong> لا تدخل بيانات حقيقية هنا؛ لا
-              تُرسل المدخلات لأي جهة ولا تُحفظ.
+              <strong>نسخة معاينة:</strong> لا تدخلي كلمة مرور حقيقية؛ الحسابات
+              غير موصولة بعد.
             </p>
           </div>
-          <form className="form-grid" onSubmit={handleSubmit}>
+
+          <form className="form-grid" onSubmit={submit}>
             {mode === "signup" && (
               <>
                 <div className="form-field full">
@@ -82,13 +84,15 @@ export default function Auth() {
                   <input
                     id="signup-username"
                     name="username"
-                    placeholder="اسم يظهر للمشاركين، دون بريدك الإلكتروني"
-                    autoComplete="off"
+                    type="text"
+                    autoComplete="nickname"
+                    placeholder="اسم يظهر لكِ في مسار"
+                    maxLength={32}
                     required
                   />
                 </div>
                 <div className="form-field full">
-                  <label htmlFor="avatar-file">الصورة الشخصية (اختيارية)</label>
+                  <label htmlFor="avatar-file">الصورة الرمزية (اختيارية)</label>
                   <input
                     id="avatar-file"
                     type="file"
@@ -100,8 +104,8 @@ export default function Auth() {
                   />
                   <p id="avatar-note" className="form-help">
                     {avatarName
-                      ? `تم اختيار ${avatarName} على هذا الجهاز فقط؛ لن تُرفع.`
-                      : "رفع الصورة يحتاج إلى مساحة تخزين آمنة بعد تفعيل الحسابات."}
+                      ? `اختير الملف ${avatarName} على هذا الجهاز فقط؛ لم يُرفع.`
+                      : "لا تُرفع الصورة في وضع المعاينة."}
                   </p>
                 </div>
               </>
@@ -112,66 +116,79 @@ export default function Auth() {
                 id="account-email"
                 name="email"
                 type="email"
+                inputMode="email"
+                autoComplete="email"
                 placeholder="name@example.com"
-                autoComplete="off"
                 required
               />
             </div>
             <div className="form-field full">
               <label htmlFor="account-password">كلمة المرور</label>
-              <input
-                id="account-password"
-                name="password"
-                type="password"
-                placeholder="للمعاينة فقط — لا تدخل كلمة مرور حقيقية"
-                autoComplete="new-password"
-                required
-              />
+              <div className="auth-password-wrap">
+                <input
+                  id="account-password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete={
+                    mode === "login" ? "current-password" : "new-password"
+                  }
+                  placeholder="للمعاينة فقط"
+                  required
+                  minLength={8}
+                />
+                <button
+                  className="auth-password-toggle"
+                  type="button"
+                  aria-label={
+                    showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"
+                  }
+                  aria-pressed={showPassword}
+                  onClick={() => setShowPassword(value => !value)}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
             </div>
+            {mode === "login" && (
+              <div className="form-field full auth-forgot-row">
+                <button
+                  type="button"
+                  className="auth-text-button"
+                  onClick={() =>
+                    setNotice(
+                      "استعادة كلمة المرور ستتاح بعد ربط خدمة الحسابات والبريد."
+                    )
+                  }
+                >
+                  نسيت كلمة المرور؟
+                </button>
+              </div>
+            )}
             <div className="form-field full">
               <button type="submit" className="btn btn-primary">
-                {mode === "login" ? "دخول تجريبي" : "معاينة إنشاء الحساب"}
-                <CircleUserRound size={17} />
+                {mode === "login" ? "متابعة" : "معاينة إنشاء الحساب"}
+                <UserRound size={17} aria-hidden="true" />
               </button>
             </div>
           </form>
-          {message && (
+
+          {notice && (
             <div className="success-message" role="status" aria-live="polite">
-              {message}
+              {notice}
             </div>
           )}
-          <div className="section-block" style={{ marginTop: "1.3rem" }}>
-            <div className="form-help" style={{ marginBottom: ".55rem" }}>
-              الأدوار التي تدعمها البنية المستقبلية:
-            </div>
-            <div className="auth-role-grid">
-              <div className="auth-role">
-                <GraduationCap size={18} />
-                <strong>طالب</strong>
-                <span>تدريب ومراجعة النتائج</span>
-              </div>
-              <div className="auth-role">
-                <UserRoundCog size={18} />
-                <strong>معلم</strong>
-                <span>إدارة الصف والمحتوى</span>
-              </div>
-              <div className="auth-role">
-                <ShieldCheck size={18} />
-                <strong>مدير الموقع</strong>
-                <span>إدارة الصلاحيات والمصادر</span>
-              </div>
-            </div>
+          <div className="auth-guest">
+            <ShieldCheck size={18} aria-hidden="true" />
+            <p>لا تريدين التسجيل الآن؟ يمكنك التدرب كزائرة.</p>
+            <Link className="btn btn-secondary btn-small" href="/training">
+              ابدئي التدريب <ArrowUpLeft size={15} aria-hidden="true" />
+            </Link>
           </div>
           <p className="form-help" style={{ marginTop: "1rem" }}>
-            لا يختار المستخدم دوره الإداري من التسجيل. تتطلب الصلاحيات تحققًا من
-            الهوية وتعيينًا على الخادم.
+            تتطلب الحسابات الحقيقية تسجيلًا آمنًا وتحديد الأدوار على الخادم. لا
+            يمكن اختيار صلاحية المعلم أو المدير من نموذج التسجيل.
           </p>
         </section>
-        <div style={{ maxWidth: 540, margin: "1rem auto 0" }}>
-          <Link href="/training" className="arrow-link">
-            العودة إلى التدريب
-          </Link>
-        </div>
       </div>
     </SiteFrame>
   );

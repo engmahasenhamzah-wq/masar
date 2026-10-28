@@ -14,6 +14,13 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
+import { useMasar } from "@/contexts/MasarContext";
+import StudyScopeFilters from "@/components/masar/StudyScopeFilters";
+import {
+  academicYearFromSource,
+  editionNumberFromSource,
+  fileEditionFromSource,
+} from "@/lib/study-scope";
 import {
   getMasarSources,
   isAbortError,
@@ -70,6 +77,7 @@ type SourcesPayload = {
 type SourceLibraryProps = {
   compact?: boolean;
   initialCategory?: SourceCategory;
+  reviewMode?: boolean;
 };
 
 const gradeOptions = Array.from({ length: 12 }, (_, index) =>
@@ -187,10 +195,6 @@ function normalizeGrade(value: string) {
   return words[compact] ?? value;
 }
 
-function isEdition2026(value: string) {
-  return value.includes("2026");
-}
-
 function isSafeHttpsUrl(value: string) {
   try {
     const url = new URL(value);
@@ -231,11 +235,12 @@ function StatusIcon({ status }: { status: string }) {
 export default function SourceLibrary({
   compact = false,
   initialCategory = "jordan",
+  reviewMode = false,
 }: SourceLibraryProps) {
+  const { studyScope, updateStudyScope } = useMasar();
   const [category, setCategory] = useState<CategoryFilter>(initialCategory);
-  const [grade, setGrade] = useState("all");
+  const grade = studyScope.grade;
   const [search, setSearch] = useState("");
-  const [edition, setEdition] = useState("all");
   const [documentKind, setDocumentKind] = useState("all");
   const [sources, setSources] = useState<SourceRecord[]>([]);
   const [coverage, setCoverage] = useState<Coverage | null>(null);
@@ -303,14 +308,32 @@ export default function SourceLibrary({
         !normalizedSearch ||
         normalizeSearch(source.title).includes(normalizedSearch) ||
         normalizeSearch(source.publisher).includes(normalizedSearch);
-      const matchesEdition =
-        edition === "all" ||
-        (edition === "2026" && isEdition2026(source.editionYear));
+      const matchesYear =
+        !studyScope.academicYear ||
+        academicYearFromSource(source) === studyScope.academicYear;
+      const matchesEditionYear =
+        !studyScope.editionYear ||
+        fileEditionFromSource(source) === studyScope.editionYear;
+      const sourceEditionNumber = editionNumberFromSource(source);
+      const matchesEditionNumber =
+        studyScope.editionNumber === "all" ||
+        sourceEditionNumber === studyScope.editionNumber;
+      const matchesSemester =
+        studyScope.semester === "all" ||
+        (studyScope.semester === "1" && /الأول|الاول/.test(source.semester)) ||
+        (studyScope.semester === "2" && /الثاني/.test(source.semester));
       const matchesDocument =
         documentKind === "all" || source.documentKind === documentKind;
-      return matchesSearch && matchesEdition && matchesDocument;
+      return (
+        matchesSearch &&
+        matchesYear &&
+        matchesEditionYear &&
+        matchesEditionNumber &&
+        matchesSemester &&
+        matchesDocument
+      );
     });
-  }, [categorySources, documentKind, edition, search]);
+  }, [categorySources, documentKind, search, studyScope]);
 
   const gradeGaps = useMemo(() => {
     const covered = new Set(
@@ -323,7 +346,6 @@ export default function SourceLibrary({
 
   const resetFilters = () => {
     setSearch("");
-    setEdition("all");
     setDocumentKind("all");
   };
 
@@ -341,11 +363,11 @@ export default function SourceLibrary({
             <span className="eyebrow-line" /> فهرس المصادر
           </div>
           <h2 id="source-library-title">
-            {compact ? "مصادر يمكن الرجوع إليها" : "مكتبة الأصول التعليمية"}
+            {reviewMode ? "مراجعة بيانات المناهج والمراجع" : compact ? "مصادر يمكن الرجوع إليها" : "مكتبة الأصول التعليمية"}
           </h2>
           <p>
             {compact
-              ? "تصفّح الأصل وناقشه مع المساعد دون نسخ محتوى الكتاب."
+              ? "تفاصيل مرجعية للمراجعة في هذه المساحة فقط؛ لا يعني وجود السجل أن نص الكتاب كاملًا مفهرس."
               : "اعرض بيانات المصدر وحالته وروابطه الأصلية؛ لا يعني وجود المرجع أن النص كاملًا محفوظ محليًا."}
           </p>
         </div>
@@ -378,7 +400,13 @@ export default function SourceLibrary({
         ))}
       </div>
 
-      <div className="sources-filters" aria-label="فلاتر مكتبة المصادر">
+      <div className="sources-filters" aria-label="فلاتر مراجعة المصادر">
+        <StudyScopeFilters
+          value={studyScope}
+          onChange={updateStudyScope}
+          idPrefix="source-review-scope"
+          compact
+        />
         <label
           className="sources-field sources-search-field"
           htmlFor="source-search"
@@ -394,38 +422,6 @@ export default function SourceLibrary({
               placeholder="مثال: وزارة التربية"
               autoComplete="off"
             />
-          </span>
-        </label>
-        <label className="sources-field" htmlFor="source-grade">
-          <span>الصف</span>
-          <span className="sources-select-wrap">
-            <select
-              id="source-grade"
-              value={grade}
-              onChange={event => setGrade(event.target.value)}
-            >
-              <option value="all">كل الصفوف (1–12)</option>
-              {gradeOptions.map(option => (
-                <option value={option} key={option}>
-                  الصف {option}
-                </option>
-              ))}
-            </select>
-            <ChevronDown size={16} aria-hidden="true" />
-          </span>
-        </label>
-        <label className="sources-field" htmlFor="source-edition">
-          <span>سنة الطبعة</span>
-          <span className="sources-select-wrap">
-            <select
-              id="source-edition"
-              value={edition}
-              onChange={event => setEdition(event.target.value)}
-            >
-              <option value="all">كل السنوات</option>
-              <option value="2026">طبعة 2026 فقط</option>
-            </select>
-            <ChevronDown size={16} aria-hidden="true" />
           </span>
         </label>
         <label className="sources-field" htmlFor="source-kind">
@@ -501,7 +497,7 @@ export default function SourceLibrary({
               <span className="sources-results-kicker">النتائج الحالية</span>
               <strong>{filteredSources.length} مصدر</strong>
             </div>
-            {(search || edition !== "all" || documentKind !== "all") && (
+            {(search || documentKind !== "all") && (
               <button
                 type="button"
                 className="sources-reset"
@@ -545,7 +541,7 @@ export default function SourceLibrary({
           ) : (
             <div className="sources-grid">
               {filteredSources.map(source => (
-                <SourceCard key={source.id} source={source} />
+                <SourceCard key={source.id} source={source} scope={studyScope} />
               ))}
             </div>
           )}
@@ -647,9 +643,23 @@ function CoverageSummary({
   );
 }
 
-function SourceCard({ source }: { source: SourceRecord }) {
+function SourceCard({
+  source,
+  scope,
+}: {
+  source: SourceRecord;
+  scope: import("@/contexts/MasarContext").StudyScope;
+}) {
   const safeUrl = isSafeHttpsUrl(source.url);
-  const assistantHref = `/assistant?source=${encodeURIComponent(source.id)}&grade=${encodeURIComponent(source.grade)}`;
+  const params = new URLSearchParams({
+    grade: scope.grade,
+    academicYear: scope.academicYear,
+    editionYear: scope.editionYear,
+    editionNumber: scope.editionNumber,
+    semester: scope.semester,
+    unit: scope.unit,
+  });
+  const assistantHref = `/assistant?${params.toString()}`;
 
   return (
     <article className="source-card">

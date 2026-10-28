@@ -9,7 +9,6 @@ import {
   XCircle,
 } from "lucide-react";
 import {
-  ArrowLink,
   PageHeading,
   SiteFrame,
 } from "@/components/masar/SiteFrame";
@@ -58,7 +57,9 @@ export default function Results() {
   const retry = () => {
     startQuiz(
       "practice",
-      quiz.origin === "teacher" ? activeQuestions : undefined
+      quiz.origin === "sample" ? undefined : activeQuestions,
+      300,
+      quiz.origin === "sample" ? undefined : quiz.origin
     );
     navigate("/quiz");
   };
@@ -73,9 +74,7 @@ export default function Results() {
           aside={
             <span className="tag is-sand">
               <CircleHelp size={14} />
-              {quiz.origin === "teacher"
-                ? "محتوى أضافه المعلم"
-                : "عينة عامة غير منسوبة لمصدر"}
+              {quiz.origin === "generated" ? "تدريب مولّد غير رسمي" : quiz.origin === "teacher" ? "تكليف" : "عينة عامة غير منسوبة"}
             </span>
           }
         />
@@ -208,7 +207,7 @@ export default function Results() {
                       <span className="eyebrow-line" /> مراجعة الإجابات
                     </div>
                     <h2 id="answer-review-title">إجاباتك والحل</h2>
-                    <p>المراجعة متاحة حسب إعداد المعلم عند بداية المحاولة.</p>
+                    <p>راجعي إجابتك وسبب الحل بعد انتهاء المحاولة.</p>
                   </div>
                 </div>
                 <div className="review-list">
@@ -232,12 +231,6 @@ export default function Results() {
                           )}
                         </div>
                         <h3>{question.prompt}</h3>
-                        {question.sourceName && (
-                          <p className="form-help">
-                            المصدر الذي أضافه المعلم: {question.sourceName} ·{" "}
-                            {question.sourceReference}
-                          </p>
-                        )}
                         <p
                           style={{ margin: ".15rem 0", color: "var(--muted)" }}
                         >
@@ -260,7 +253,7 @@ export default function Results() {
                           <p>
                             <strong>شرح مبسط:</strong>{" "}
                             {question.explanation ||
-                              "لم يضف المعلم شرحًا لهذا السؤال بعد."}
+                              "لا يتوفر شرح لهذا السؤال بعد."}
                           </p>
                         </div>
                       </article>
@@ -272,7 +265,7 @@ export default function Results() {
               <div className="inline-notice" style={{ marginTop: "1.2rem" }}>
                 <CircleHelp size={18} />
                 <p>
-                  أوقف المعلم مراجعة الإجابات لهذه المحاولة؛ تظهر الدرجة وتقرير
+                  مراجعة الإجابات غير متاحة لهذه المحاولة؛ تظهر الدرجة وتقرير
                   المهارات فقط.
                 </p>
               </div>
@@ -287,11 +280,6 @@ export default function Results() {
               <Link className="btn btn-quiet" href="/assistant">
                 اطلب تلميحًا
               </Link>
-            </div>
-            <div style={{ marginTop: "1rem" }}>
-              <ArrowLink href="/teacher">
-                إعداد مراجعة الإجابات في لوحة المعلم
-              </ArrowLink>
             </div>
           </>
         )}

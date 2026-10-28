@@ -29,11 +29,40 @@ export interface AssistantSource {
 export interface AssistantReply {
   reply: string;
   model: string;
-  sources: AssistantSource[];
+  verifiedContext: boolean;
   webUsed: boolean;
   warnings: string[];
   elapsedMs: number;
   tools: string[];
+}
+export type LearningCategory = "jordan" | "pisa" | "international";
+export interface GeneratedPracticeQuestion {
+  id: string;
+  category: LearningCategory;
+  prompt: string;
+  choices: { id: string; label: string }[];
+  correctIds: string[];
+  multiple: boolean;
+  explanation: string;
+  skill: string;
+  difficulty: "سهل" | "متوسط" | "متقدم";
+  unit: string;
+}
+export interface SelfTestInput {
+  category: LearningCategory;
+  grade: string;
+  academicYear: string;
+  editionYear: string;
+  editionNumber: "all" | "first" | "second";
+  semester: "all" | "1" | "2";
+  unit: string;
+}
+export interface SelfTestReply {
+  questions: GeneratedPracticeQuestion[];
+  category: LearningCategory;
+  model: string;
+  verifiedMaterialUsed: boolean;
+  notice: string;
 }
 export interface AssistantStatus {
   live: boolean;

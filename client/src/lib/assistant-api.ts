@@ -1,3 +1,5 @@
+import type { StudyOptions } from "@shared/study-scope";
+
 export type AssistantRole = "user" | "assistant";
 
 export type AssistantMessage = {
@@ -6,6 +8,7 @@ export type AssistantMessage = {
 };
 
 export type AssistantMode = "hint" | "solution" | "explain";
+export type LearningCategory = "jordan" | "pisa" | "international";
 
 export type MasarStatus = {
   live: boolean;
@@ -33,12 +36,13 @@ export type MasarSource = {
   title: string;
   url: string;
   publisher: string;
-  category: "jordan" | "pisa" | "international";
+  category: LearningCategory;
   grade: string;
   semester: string;
   documentKind: string;
   editionYear: string;
   editionEvidence: string;
+  verificationNote?: string;
   contentStatus: string;
   checkedAt: string;
 };
@@ -48,22 +52,10 @@ export type MasarSourcesResponse = {
   coverage: Record<string, unknown>;
 };
 
-export type MasarCitation = {
-  id: string;
-  title: string;
-  url: string;
-  publisher: string;
-  kind: string;
-  year?: string;
-  page?: number;
-  locationKind?: "pdf" | "web";
-  snippet?: string;
-};
-
 export type MasarChatResponse = {
   reply: string;
   model: string;
-  sources: MasarCitation[];
+  verifiedContext: boolean;
   webUsed: boolean;
   warnings: string[];
   elapsedMs: number;
@@ -73,9 +65,45 @@ export type MasarChatResponse = {
 export type MasarChatRequest = {
   messages: AssistantMessage[];
   grade: string;
+  academicYear: string;
+  editionYear: string;
+  editionNumber: "all" | "first" | "second";
+  semester: "all" | "1" | "2";
+  unit: string;
   mode: AssistantMode;
   search: boolean;
   sourceIds?: string[];
+};
+
+export type MasarSelfTestRequest = {
+  category: LearningCategory;
+  grade: string;
+  academicYear: string;
+  editionYear: string;
+  editionNumber: "all" | "first" | "second";
+  semester: "all" | "1" | "2";
+  unit: string;
+};
+
+export type MasarGeneratedQuestion = {
+  id: string;
+  category: LearningCategory;
+  prompt: string;
+  choices: { id: string; label: string }[];
+  correctIds: string[];
+  multiple: boolean;
+  explanation: string;
+  skill: string;
+  difficulty: "سهل" | "متوسط" | "متقدم";
+  unit: string;
+};
+
+export type MasarSelfTestResponse = {
+  questions: MasarGeneratedQuestion[];
+  category: LearningCategory;
+  model: string;
+  verifiedMaterialUsed: boolean;
+  notice: string;
 };
 
 export class MasarApiError extends Error {
@@ -91,29 +119,23 @@ export class MasarApiError extends Error {
 }
 
 type JsonRecord = Record<string, unknown>;
-
 const MAX_RESPONSE_CHARS = 1_200_000;
 
 function isRecord(value: unknown): value is JsonRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
-
 function isString(value: unknown): value is string {
   return typeof value === "string";
 }
-
 function isBoolean(value: unknown): value is boolean {
   return typeof value === "boolean";
 }
-
 function isNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
-
 function isNullableString(value: unknown): value is string | null {
   return value === null || isString(value);
 }
-
 function hasKeys(value: JsonRecord, keys: string[]) {
   return keys.every(key => key in value);
 }
@@ -160,36 +182,19 @@ function isSource(value: unknown): value is MasarSource {
     isString(value.documentKind) &&
     isString(value.editionYear) &&
     isString(value.editionEvidence) &&
+    (value.verificationNote === undefined ||
+      isString(value.verificationNote)) &&
     isString(value.contentStatus) &&
     isString(value.checkedAt)
   );
 }
 
 function isSourcesResponse(value: unknown): value is MasarSourcesResponse {
-  if (
-    !isRecord(value) ||
-    !Array.isArray(value.sources) ||
-    !isRecord(value.coverage)
-  ) {
-    return false;
-  }
-  return value.sources.every(isSource);
-}
-
-function isCitation(value: unknown): value is MasarCitation {
-  if (!isRecord(value)) return false;
   return (
-    isString(value.id) &&
-    isString(value.title) &&
-    isString(value.url) &&
-    isString(value.publisher) &&
-    isString(value.kind) &&
-    (value.year === undefined || isString(value.year)) &&
-    (value.page === undefined || isNumber(value.page)) &&
-    (value.locationKind === undefined ||
-      value.locationKind === "pdf" ||
-      value.locationKind === "web") &&
-    (value.snippet === undefined || isString(value.snippet))
+    isRecord(value) &&
+    Array.isArray(value.sources) &&
+    value.sources.every(isSource) &&
+    isRecord(value.coverage)
   );
 }
 
@@ -198,14 +203,58 @@ function isChatResponse(value: unknown): value is MasarChatResponse {
   return (
     isString(value.reply) &&
     isString(value.model) &&
-    Array.isArray(value.sources) &&
-    value.sources.every(isCitation) &&
+    isBoolean(value.verifiedContext) &&
     isBoolean(value.webUsed) &&
     Array.isArray(value.warnings) &&
     value.warnings.every(isString) &&
     isNumber(value.elapsedMs) &&
     Array.isArray(value.tools) &&
     value.tools.every(isString)
+  );
+}
+
+function isGeneratedQuestion(value: unknown): value is MasarGeneratedQuestion {
+  if (
+    !isRecord(value) ||
+    !Array.isArray(value.choices) ||
+    !Array.isArray(value.correctIds)
+  )
+    return false;
+  return (
+    isString(value.id) &&
+    (value.category === "jordan" ||
+      value.category === "pisa" ||
+      value.category === "international") &&
+    isString(value.prompt) &&
+    value.choices.length === 4 &&
+    value.choices.every(
+      choice =>
+        isRecord(choice) && isString(choice.id) && isString(choice.label)
+    ) &&
+    value.correctIds.length >= 1 &&
+    value.correctIds.every(isString) &&
+    isBoolean(value.multiple) &&
+    isString(value.explanation) &&
+    isString(value.skill) &&
+    (value.difficulty === "سهل" ||
+      value.difficulty === "متوسط" ||
+      value.difficulty === "متقدم") &&
+    isString(value.unit)
+  );
+}
+
+function isSelfTestResponse(value: unknown): value is MasarSelfTestResponse {
+  return (
+    isRecord(value) &&
+    Array.isArray(value.questions) &&
+    value.questions.length === 5 &&
+    value.questions.every(isGeneratedQuestion) &&
+    (value.category === "jordan" ||
+      value.category === "pisa" ||
+      value.category === "international") &&
+    isString(value.model) &&
+    isBoolean(value.verifiedMaterialUsed) &&
+    isString(value.notice)
   );
 }
 
@@ -232,13 +281,12 @@ async function requestJson<T>(
   }
 
   const raw = await response.text();
-  if (raw.length > MAX_RESPONSE_CHARS) {
+  if (raw.length > MAX_RESPONSE_CHARS)
     throw new MasarApiError(
       "استجابة الخادم أكبر من الحد المسموح به.",
       response.status,
       "RESPONSE_TOO_LARGE"
     );
-  }
 
   let body: unknown;
   try {
@@ -257,14 +305,12 @@ async function requestJson<T>(
     const code = isRecord(body) && isString(body.code) ? body.code : undefined;
     throw new MasarApiError(message, response.status, code);
   }
-
-  if (!validate(body)) {
+  if (!validate(body))
     throw new MasarApiError(
       "استجابة الخادم لا تطابق بيانات مسار المتوقعة.",
       response.status,
       "INVALID_RESPONSE"
     );
-  }
   return body;
 }
 
@@ -286,6 +332,23 @@ export function getMasarSources(grade: string, signal?: AbortSignal) {
   );
 }
 
+export function getMasarStudyOptions(grade: string, signal?: AbortSignal) {
+  const query =
+    grade && grade !== "all" ? `?grade=${encodeURIComponent(grade)}` : "";
+  return requestJson<StudyOptions>(
+    `/api/masar/study-options${query}`,
+    { method: "GET", signal },
+    (value): value is StudyOptions =>
+      isRecord(value) &&
+      Array.isArray(value.schoolYears) &&
+      value.schoolYears.every(isString) &&
+      Array.isArray(value.editionYears) &&
+      value.editionYears.every(isString) &&
+      Array.isArray(value.editionNumbers) &&
+      value.editionNumbers.every(item => item === "first" || item === "second")
+  );
+}
+
 export function sendMasarChat(payload: MasarChatRequest, signal?: AbortSignal) {
   return requestJson<MasarChatResponse>(
     "/api/masar/chat",
@@ -296,6 +359,22 @@ export function sendMasarChat(payload: MasarChatRequest, signal?: AbortSignal) {
       body: JSON.stringify(payload),
     },
     isChatResponse
+  );
+}
+
+export function generateMasarSelfTest(
+  payload: MasarSelfTestRequest,
+  signal?: AbortSignal
+) {
+  return requestJson<MasarSelfTestResponse>(
+    "/api/masar/test",
+    {
+      method: "POST",
+      signal,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+    isSelfTestResponse
   );
 }
 

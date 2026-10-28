@@ -12,6 +12,9 @@ import {
   DAILY_LIMIT,
 } from "./request-limits";
 import { createHash } from "node:crypto";
+import { generateSelfTest } from "./quiz-service";
+import { grade10ScopeIsValid } from "../../shared/grade10-units";
+import { scopeOptions } from "../../shared/study-scope";
 
 const chatInput = z
   .object({
@@ -29,6 +32,19 @@ const chatInput = z
       .max(2)
       .default("")
       .refine(value => value === "" || /^(?:[1-9]|1[0-2])$/.test(value)),
+    academicYear: z
+      .string()
+      .max(9)
+      .default("")
+      .refine(value => value === "" || /^20\d{2}-20\d{2}$/.test(value)),
+    editionYear: z
+      .string()
+      .max(9)
+      .default("")
+      .refine(value => value === "" || /^20\d{2}(?:-20\d{2})?$/.test(value)),
+    editionNumber: z.enum(["all", "first", "second"]).default("all"),
+    semester: z.enum(["all", "1", "2"]).default("all"),
+    unit: z.string().trim().max(120).default(""),
     mode: z.enum(["hint", "solution", "explain"]).default("explain"),
     search: z.boolean().default(true),
     sourceIds: z
@@ -48,6 +64,42 @@ const chatInput = z
         0
       ) <= 28000,
     "Conversation too long"
+  )
+  .refine(
+    value =>
+      value.grade !== "10" || grade10ScopeIsValid(value.unit, value.semester),
+    "الوحدة لا تتوافق مع الفصل المحدد."
+  );
+
+const selfTestInput = z
+  .object({
+    category: z.enum(["jordan", "pisa", "international"]),
+    grade: z
+      .string()
+      .max(2)
+      .default("10")
+      .refine(value => value === "" || /^(?:[1-9]|1[0-2])$/.test(value)),
+    academicYear: z
+      .string()
+      .max(9)
+      .default("")
+      .refine(value => value === "" || /^20\d{2}-20\d{2}$/.test(value)),
+    editionYear: z
+      .string()
+      .max(9)
+      .default("")
+      .refine(value => value === "" || /^20\d{2}(?:-20\d{2})?$/.test(value)),
+    editionNumber: z.enum(["all", "first", "second"]).default("all"),
+    semester: z.enum(["all", "1", "2"]).default("all"),
+    unit: z.string().trim().max(120).default(""),
+  })
+  .strict()
+  .refine(
+    value =>
+      value.category !== "jordan" ||
+      value.grade !== "10" ||
+      grade10ScopeIsValid(value.unit, value.semester),
+    "الوحدة لا تتوافق مع الفصل المحدد."
   );
 
 export const masarRouter = Router();
@@ -78,6 +130,22 @@ masarRouter.get("/status", async (_req, res) => {
       error: "تجري تهيئة خدمات مسار أو فهرس المصادر. جرّب لاحقًا.",
       code: "SERVICE_NOT_READY",
     });
+  }
+});
+
+masarRouter.get("/study-options", async (req, res) => {
+  const grade = typeof req.query.grade === "string" ? req.query.grade : "";
+  if (grade && !/^(?:[1-9]|1[0-2])$/.test(grade)) {
+    res.status(400).json({ error: "الصف غير صالح." });
+    return;
+  }
+  try {
+    const sources = await listSources(grade, "jordan");
+    res.json(scopeOptions(sources));
+  } catch {
+    res
+      .status(503)
+      .json({ error: "خيارات الدراسة غير متاحة الآن؛ لم نخمن طبعات بديلة." });
   }
 });
 
@@ -162,5 +230,56 @@ masarRouter.post("/chat", async (req, res) => {
   } finally {
     release();
     res.off("close", onClose);
+  }
+});
+
+masarRouter.post("/test", async (req, res) => {
+  const parsed = selfTestInput.safeParse(req.body);
+  if (!parsed.success) {
+    res
+      .status(400)
+      .json({
+        error: "تحقق من الصف والطبعة والوحدة المختارة.",
+        code: "INVALID_INPUT",
+      });
+    return;
+  }
+  const requestKey = createHash("sha256")
+    .update(req.socket.remoteAddress ?? "unknown")
+    .digest("hex");
+  const release = acquireRequest(requestKey);
+  if (!release) {
+    res.status(429).set("Retry-After", "60").json({
+      error: "طلبات كثيرة في وقت قصير؛ انتظر قليلًا قبل إنشاء اختبار.",
+      code: "RATE_LIMITED",
+    });
+    return;
+  }
+  try {
+    await consumeDailyAllowance();
+    const result = await generateSelfTest(parsed.data);
+    res.json(result);
+  } catch (value) {
+    const error = value as Error & { statusCode?: number };
+    const statusCode = error.statusCode ?? 502;
+    const safeMessage =
+      error.message?.startsWith("لا توجد مقتطفات") ||
+      error.message?.startsWith("اختاري وحدة") ||
+      error.message?.startsWith("الوحدة المحددة") ||
+      error.message?.startsWith("اكتملت حصة") ||
+      error.message?.startsWith("نموذج مسار")
+        ? error.message
+        : "تعذر إنشاء اختبار متحقق الآن؛ لم تُعرض أسئلة بديلة غير مسندة.";
+    res
+      .status(statusCode)
+      .json({
+        error: safeMessage,
+        code:
+          statusCode === 409
+            ? "NO_MATCHING_MATERIAL"
+            : "TEST_GENERATION_FAILED",
+      });
+  } finally {
+    release();
   }
 });

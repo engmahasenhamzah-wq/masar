@@ -2,19 +2,17 @@ import { Streamdown } from "streamdown";
 import { Link } from "wouter";
 import {
   BookOpen,
-  Check,
   ChevronDown,
   CircleHelp,
   ExternalLink,
-  FileText,
   Globe2,
-  Library,
   Loader2,
   Menu,
   MessageCircle,
   Plus,
   RotateCcw,
   Send,
+  ShieldCheck,
   Sparkles,
   Square,
   X,
@@ -30,29 +28,23 @@ import {
 } from "react";
 import { useMasar } from "@/contexts/MasarContext";
 import {
-  getMasarSources,
   getMasarStatus,
   isAbortError,
   sendMasarChat,
   type AssistantMode,
   type AssistantMessage,
-  type MasarApiError,
-  type MasarChatResponse,
-  type MasarCitation,
-  type MasarSource,
   type MasarStatus,
 } from "@/lib/assistant-api";
+import GeoGebraPlot, {
+  normalizeGeoGebraEquation,
+} from "@/components/masar/GeoGebraPlot";
+import StudyScopeFilters from "@/components/masar/StudyScopeFilters";
 
 const SUGGESTIONS = [
   "اشرح لي الفكرة خطوة بخطوة",
   "أعطني تلميحًا دون كشف الحل كاملًا",
   "قارن بين طريقتين لحل هذه المسألة",
   "ما علاقة هذا المفهوم بمثال من الحياة؟",
-];
-
-const GRADE_OPTIONS = [
-  "all",
-  ...Array.from({ length: 12 }, (_, index) => String(index + 1)),
 ];
 
 const MODE_OPTIONS: Array<{
@@ -67,12 +59,13 @@ const MODE_OPTIONS: Array<{
 
 type WorkspaceMessage = AssistantMessage & {
   id: string;
-  sources?: MasarCitation[];
+  verifiedContext?: boolean;
   webUsed?: boolean;
   warnings?: string[];
   elapsedMs?: number;
   tools?: string[];
   model?: string;
+  geoCommand?: string;
 };
 
 type SessionChat = {
@@ -94,6 +87,28 @@ function titleFromPrompt(prompt: string) {
   return clean.length > 34 ? `${clean.slice(0, 34)}…` : clean;
 }
 
+function formatNumber(value: number) {
+  return new Intl.NumberFormat("ar").format(value);
+}
+
+function equationFromAnswer(text: string) {
+  const match = text.match(
+    /(?:^|[^A-Za-z])(?<label>f\s*\(\s*x\s*\)|y)\s*=\s*(?<expression>[^\n$`;]+)/i
+  );
+  if (!match?.groups?.label || !match.groups.expression) return undefined;
+  const expression = match.groups.expression
+    .replace(/\\(?:left|right)/g, "")
+    .replace(/\\cdot/g, "*")
+    .replace(/\\times/g, "*")
+    .replace(/\\div/g, "/")
+    .replace(/\^\{([^}]+)\}/g, "^($1)")
+    .replace(/[{}]/g, "")
+    .replace(/[.،؛,\s]+$/g, "")
+    .trim();
+  const command = normalizeGeoGebraEquation(`${match.groups.label}=${expression}`);
+  return command ?? undefined;
+}
+
 function safeHttpsUrl(value: string) {
   try {
     const url = new URL(value);
@@ -101,16 +116,6 @@ function safeHttpsUrl(value: string) {
   } catch {
     return false;
   }
-}
-
-function formatCheckedAt(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat("ar", { dateStyle: "medium" }).format(date);
-}
-
-function formatNumber(value: number) {
-  return new Intl.NumberFormat("ar").format(value);
 }
 
 function apiErrorMessage(error: unknown) {
@@ -121,34 +126,16 @@ function apiErrorMessage(error: unknown) {
   return "تعذر تنفيذ الطلب. يمكنك المحاولة مرة أخرى.";
 }
 
-function sourceCategoryLabel(category: MasarSource["category"]) {
-  if (category === "jordan") return "منهج أردني";
-  if (category === "pisa") return "PISA";
-  return "دولي";
-}
-
 export default function AssistantWorkspace() {
-  const { geoActivities } = useMasar();
+  const { geoActivities, studyScope, updateStudyScope } = useMasar();
   const [sessions, setSessions] = useState<SessionChat[]>(() => [newSession()]);
   const [activeId, setActiveId] = useState(() => sessions[0]?.id ?? "");
   const [input, setInput] = useState("");
-  const linkedSource = useMemo(
-    () => new URLSearchParams(window.location.search).get("source") ?? "",
-    []
-  );
-  const [grade, setGrade] = useState(() => {
-    const value =
-      new URLSearchParams(window.location.search).get("grade") ?? "";
-    return /^(?:[1-9]|1[0-2])$/.test(value) ? value : "all";
-  });
+  const grade = studyScope.grade;
   const [mode, setMode] = useState<AssistantMode>("explain");
   const [search, setSearch] = useState(true);
   const [status, setStatus] = useState<MasarStatus | null>(null);
   const [statusError, setStatusError] = useState("");
-  const [sources, setSources] = useState<MasarSource[]>([]);
-  const [sourcesLoading, setSourcesLoading] = useState(true);
-  const [sourcesError, setSourcesError] = useState("");
-  const [selectedSourceIds, setSelectedSourceIds] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [pendingPrompt, setPendingPrompt] = useState("");
   const [lastFailedPrompt, setLastFailedPrompt] = useState("");
@@ -156,6 +143,29 @@ export default function AssistantWorkspace() {
   const [info, setInfo] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [geoOpen, setGeoOpen] = useState(false);
+  const [geoCommand, setGeoCommand] = useState("");
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const next = { ...studyScope };
+    const requestedGrade = params.get("grade");
+    const requestedYear = params.get("academicYear");
+    const requestedEdition = params.get("editionYear");
+    const requestedNumber = params.get("editionNumber");
+    const requestedSemester = params.get("semester");
+    const requestedUnit = params.get("unit");
+    if (requestedGrade && /^(?:[1-9]|1[0-2])$/.test(requestedGrade))
+      next.grade = requestedGrade;
+    if (requestedYear && /^20\d{2}-20\d{2}$/.test(requestedYear))
+      next.academicYear = requestedYear;
+    if (requestedEdition && /^20\d{2}(?:-20\d{2})?$/.test(requestedEdition))
+      next.editionYear = requestedEdition;
+    if (requestedNumber && ["all", "first", "second"].includes(requestedNumber))
+      next.editionNumber = requestedNumber as typeof next.editionNumber;
+    if (requestedSemester && ["all", "1", "2"].includes(requestedSemester))
+      next.semester = requestedSemester as typeof next.semester;
+    if (requestedUnit && requestedUnit.length <= 120) next.unit = requestedUnit;
+    updateStudyScope(next);
+  }, []);
   const abortRef = useRef<AbortController | null>(null);
   const activeIdRef = useRef(activeId);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -194,30 +204,6 @@ export default function AssistantWorkspace() {
   }, []);
 
   useEffect(() => {
-    const controller = new AbortController();
-    setSourcesLoading(true);
-    setSourcesError("");
-    setSelectedSourceIds([]);
-    void getMasarSources(grade, controller.signal)
-      .then(response => {
-        setSources(response.sources);
-        if (
-          linkedSource &&
-          response.sources.some(source => source.id === linkedSource)
-        )
-          setSelectedSourceIds([linkedSource]);
-      })
-      .catch(nextError => {
-        if (!isAbortError(nextError)) {
-          setSources([]);
-          setSourcesError(apiErrorMessage(nextError));
-        }
-      })
-      .finally(() => setSourcesLoading(false));
-    return () => controller.abort();
-  }, [grade]);
-
-  useEffect(() => {
     return () => abortRef.current?.abort();
   }, []);
 
@@ -251,21 +237,6 @@ export default function AssistantWorkspace() {
     const session = newSession();
     setSessions(current => [...current, session]);
     openSession(session.id);
-  };
-
-  const selectSource = (sourceId: string) => {
-    if (
-      !selectedSourceIds.includes(sourceId) &&
-      selectedSourceIds.length >= 6
-    ) {
-      setInfo("يمكن اختيار ستة مراجع كحد أقصى لهذا الطلب.");
-      return;
-    }
-    setSelectedSourceIds(current =>
-      current.includes(sourceId)
-        ? current.filter(id => id !== sourceId)
-        : [...current, sourceId]
-    );
   };
 
   const sendPrompt = async (prompt: string, appendUser: boolean) => {
@@ -334,10 +305,14 @@ export default function AssistantWorkspace() {
       const response = await sendMasarChat(
         {
           messages: apiMessages,
-          grade: grade === "all" ? "" : grade,
+          grade,
+          academicYear: studyScope.academicYear,
+          editionYear: studyScope.editionYear,
+          editionNumber: studyScope.editionNumber,
+          semester: studyScope.semester,
+          unit: studyScope.unit,
           mode,
           search: isWebReady && search,
-          ...(selectedSourceIds.length ? { sourceIds: selectedSourceIds } : {}),
         },
         controller.signal
       );
@@ -346,12 +321,13 @@ export default function AssistantWorkspace() {
         id: `assistant-${Date.now()}`,
         role: "assistant",
         content: response.reply,
-        sources: response.sources,
+        verifiedContext: response.verifiedContext,
         webUsed: response.webUsed,
         warnings: response.warnings,
         elapsedMs: response.elapsedMs,
         tools: response.tools,
         model: response.model,
+        geoCommand: equationFromAnswer(response.reply),
       };
       updateSession(sessionId, current => ({
         ...current,
@@ -505,10 +481,10 @@ export default function AssistantWorkspace() {
         </div>
 
         <nav className="assistant-sidebar-nav" aria-label="روابط مسار المساعدة">
-          <Link href="/sources" onClick={() => setSidebarOpen(false)}>
-            <Library size={17} aria-hidden="true" />
-            المكتبة
-            <span className="assistant-nav-hint">/sources</span>
+          <Link href="/feedback?review=sources" onClick={() => setSidebarOpen(false)}>
+            <CircleHelp size={17} aria-hidden="true" />
+            اقتراح أو مراجعة مصدر
+            <span className="assistant-nav-hint">الملاحظات</span>
           </Link>
           <Link href="/training" onClick={() => setSidebarOpen(false)}>
             <BookOpen size={17} aria-hidden="true" />
@@ -594,24 +570,12 @@ export default function AssistantWorkspace() {
             aria-label="محادثة مساعد مسار"
           >
             <div className="assistant-controls-card">
-              <div className="assistant-control-field">
-                <label htmlFor="assistant-grade">الصف</label>
-                <div className="assistant-select-wrap">
-                  <select
-                    id="assistant-grade"
-                    value={grade}
-                    onChange={event => setGrade(event.target.value)}
-                  >
-                    <option value="all">كل الصفوف</option>
-                    {GRADE_OPTIONS.slice(1).map(value => (
-                      <option key={value} value={value}>
-                        الصف {value}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown size={16} aria-hidden="true" />
-                </div>
-              </div>
+              <StudyScopeFilters
+                value={studyScope}
+                onChange={updateStudyScope}
+                idPrefix="assistant-scope"
+                compact
+              />
               <div className="assistant-control-field assistant-mode-field">
                 <span className="assistant-field-label">طريقة المساعدة</span>
                 <div
@@ -635,8 +599,8 @@ export default function AssistantWorkspace() {
               </div>
               <div className="assistant-control-summary">
                 <span>
-                  <FileText size={15} aria-hidden="true" />{" "}
-                  {formatNumber(selectedSourceIds.length)} مصدر محدد
+                  <CircleHelp size={15} aria-hidden="true" />{" "}
+                  يعتمد النظام على المرجع الأنسب للاختيارات
                 </span>
                 <span>
                   {formatNumber(input.length)} / {formatNumber(inputLimit)} حرف
@@ -711,7 +675,13 @@ export default function AssistantWorkspace() {
                             )}
                           </div>
                           {message.role === "assistant" && (
-                            <AssistantMessageMeta message={message} />
+                            <AssistantMessageMeta
+                              message={message}
+                              onPlot={command => {
+                                setGeoCommand(command);
+                                setGeoOpen(true);
+                              }}
+                            />
                           )}
                         </div>
                       </article>
@@ -817,94 +787,7 @@ export default function AssistantWorkspace() {
             </div>
           </section>
 
-          <aside
-            className="assistant-reference-column"
-            aria-label="مصادر ومعلومات مسار"
-          >
-            <section className="assistant-rail-card">
-              <div className="assistant-rail-heading">
-                <span className="assistant-rail-icon" aria-hidden="true">
-                  <Library size={18} />
-                </span>
-                <div>
-                  <h2>مكتبة المصادر</h2>
-                  <p>اختيار اختياري لتوجيه الإجابة</p>
-                </div>
-              </div>
-              <p className="assistant-rail-note">
-                يمكنك استخدام بحث الويب لمصادر أوسع؛ هذه القائمة ليست قيدًا على
-                المساعد.
-              </p>
-              <div
-                className="assistant-source-list"
-                aria-label="مصادر مسار المتاحة"
-              >
-                {sourcesLoading ? (
-                  <div className="assistant-rail-loading">
-                    <Loader2 size={16} className="assistant-spin" /> جارٍ تحميل
-                    المصادر
-                  </div>
-                ) : sources.length ? (
-                  sources.slice(0, 8).map(source => (
-                    <label
-                      className={`assistant-source-option${selectedSourceIds.includes(source.id) ? " is-selected" : ""}`}
-                      key={source.id}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={selectedSourceIds.includes(source.id)}
-                        onChange={() => selectSource(source.id)}
-                        aria-label={`تحديد مصدر ${source.title}`}
-                      />
-                      <span
-                        className="assistant-source-check"
-                        aria-hidden="true"
-                      >
-                        <Check size={12} />
-                      </span>
-                      <span className="assistant-source-copy">
-                        <strong>{source.title}</strong>
-                        <small>
-                          {sourceCategoryLabel(source.category)} ·{" "}
-                          {source.grade || "كل الصفوف"}
-                        </small>
-                        <small>فُحص {formatCheckedAt(source.checkedAt)}</small>
-                      </span>
-                      {safeHttpsUrl(source.url) && (
-                        <a
-                          href={source.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          aria-label={`فتح مصدر ${source.title}`}
-                          onClick={event => event.stopPropagation()}
-                        >
-                          <ExternalLink size={14} aria-hidden="true" />
-                        </a>
-                      )}
-                    </label>
-                  ))
-                ) : (
-                  <p className="assistant-rail-empty">
-                    لا توجد مصادر متاحة لهذا الصف حاليًا.
-                  </p>
-                )}
-              </div>
-              {sources.length > 8 && (
-                <p className="assistant-rail-more">
-                  تظهر أول ٨ مصادر هنا؛ افتح المكتبة لرؤية القائمة الكاملة.
-                </p>
-              )}
-              {sourcesError && (
-                <p className="assistant-rail-error" role="alert">
-                  {sourcesError}
-                </p>
-              )}
-              <Link className="assistant-rail-link" href="/sources">
-                فتح المكتبة الكاملة{" "}
-                <ExternalLink size={14} aria-hidden="true" />
-              </Link>
-            </section>
-
+          <aside className="assistant-reference-column" aria-label="أدوات مسار">
             <section className="assistant-rail-card assistant-status-card">
               <div className="assistant-rail-heading">
                 <span className="assistant-rail-icon" aria-hidden="true">
@@ -930,32 +813,7 @@ export default function AssistantWorkspace() {
                       : "—"}
                   </strong>
                 </div>
-                <div>
-                  <span>المزامنة</span>
-                  <strong>{status?.automaticSync.status || "—"}</strong>
-                </div>
               </div>
-              {status && (
-                <div
-                  className="assistant-catalog-stats"
-                  aria-label="إحصاءات فهرس المصادر"
-                >
-                  <div>
-                    <strong>{formatNumber(status.catalogStats.sources)}</strong>
-                    <span>مصدر</span>
-                  </div>
-                  <div>
-                    <strong>
-                      {formatNumber(status.catalogStats.verified2026)}
-                    </strong>
-                    <span>موثّق ٢٠٢٦</span>
-                  </div>
-                  <div>
-                    <strong>{formatNumber(status.catalogStats.grades)}</strong>
-                    <span>صفوف</span>
-                  </div>
-                </div>
-              )}
             </section>
 
             <details
@@ -970,11 +828,22 @@ export default function AssistantWorkspace() {
                 <ChevronDown size={17} aria-hidden="true" />
               </summary>
               <div className="assistant-geo-content">
-                <p>
-                  افتح تمثيلًا بصريًا يساعدك على استكشاف الفكرة، دون مغادرة مسار
-                  التعلم.
-                </p>
-                {geoActivities
+                {geoCommand ? (
+                  <GeoGebraPlot
+                    command={geoCommand}
+                    onClose={() => {
+                      setGeoCommand("");
+                      setGeoOpen(false);
+                    }}
+                  />
+                ) : (
+                  <p>
+                    بعد أن يشرح مساعد مسار علاقة رياضية واضحة، اختاري زر
+                    «تمثيل في GeoGebra» أسفل الإجابة. لا يُحمّل التطبيق قبل
+                    اختيارك.
+                  </p>
+                )}
+                {!geoCommand && geoActivities
                   .filter(activity => safeHttpsUrl(activity.url))
                   .slice(0, 3)
                   .map(activity => (
@@ -992,15 +861,15 @@ export default function AssistantWorkspace() {
                       <ExternalLink size={14} aria-hidden="true" />
                     </a>
                   ))}
-                <a
+                {!geoCommand && <a
                   className="assistant-geo-open"
-                  href="https://www.geogebra.org/calculator"
+                  href="https://www.geogebra.org/graphing?lang=ar"
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noreferrer noopener"
                 >
                   فتح حاسبة GeoGebra{" "}
                   <ExternalLink size={14} aria-hidden="true" />
-                </a>
+                </a>}
               </div>
             </details>
           </aside>
@@ -1010,11 +879,14 @@ export default function AssistantWorkspace() {
   );
 }
 
-function AssistantMessageMeta({ message }: { message: WorkspaceMessage }) {
-  const safeSources = (message.sources ?? []).filter(source =>
-    safeHttpsUrl(source.url)
-  );
-  const hasSources = (message.sources ?? []).length > 0;
+function AssistantMessageMeta({
+  message,
+  onPlot,
+}: {
+  message: WorkspaceMessage;
+  onPlot: (command: string) => void;
+}) {
+  const hasSources = message.verifiedContext === true;
   return (
     <div className="assistant-message-meta">
       <div className="assistant-message-badges">
@@ -1028,53 +900,29 @@ function AssistantMessageMeta({ message }: { message: WorkspaceMessage }) {
         )}
         {typeof message.elapsedMs === "number" && (
           <span className="assistant-result-badge">
-            {formatNumber(message.elapsedMs)} ملث
+            {formatNumber(message.elapsedMs)} مللي ثانية
           </span>
         )}
       </div>
-      {safeSources.length ? (
-        <div className="assistant-citations" aria-label="مصادر الإجابة">
-          <div className="assistant-citations-title">
-            <FileText size={14} aria-hidden="true" /> المصادر المستشهد بها
-          </div>
-          <div className="assistant-citation-list">
-            {safeSources.map(source => (
-              <a
-                href={source.url}
-                target="_blank"
-                rel="noreferrer"
-                className="assistant-citation-card"
-                key={`${source.id}-${source.page ?? ""}`}
-              >
-                <span>
-                  <strong>{source.title}</strong>
-                  <small>
-                    {source.publisher}
-                    {source.year ? ` · ${source.year}` : ""}
-                    {source.locationKind === "pdf" && source.page
-                      ? ` · ص ${source.page}`
-                      : source.locationKind === "web"
-                        ? " · مقتطف صفحة ويب"
-                        : ""}
-                  </small>
-                  {source.snippet && <small>{source.snippet}</small>}
-                </span>
-                <ExternalLink size={14} aria-hidden="true" />
-              </a>
-            ))}
-          </div>
+      {hasSources ? (
+        <div className="assistant-source-proof">
+          <span><ShieldCheck size={14} aria-hidden="true" /> استند الرد إلى مرجع موثّق</span>
+          <Link href="/feedback?review=sources">مراجعة المصادر</Link>
         </div>
       ) : (
-        <div
-          className={`assistant-unsourced${hasSources ? " is-hidden-link" : ""}`}
-        >
+        <div className="assistant-unsourced">
           <CircleHelp size={14} aria-hidden="true" />
-          <span>
-            {hasSources
-              ? "تعذر عرض بعض الروابط لأنها ليست HTTPS؛ لا ننسب هذا الشرح إلى مصدر منهجي هنا."
-              : "شرح عام غير منسوب إلى المنهج أو إلى مصدر محدد."}
-          </span>
+          <span>شرح عام غير منسوب إلى المنهج أو إلى مصدر محدد.</span>
         </div>
+      )}
+      {message.geoCommand && (
+        <button
+          type="button"
+          className="assistant-geogebra-action"
+          onClick={() => onPlot(message.geoCommand!)}
+        >
+          <Sparkles size={15} aria-hidden="true" /> مثّلي المعادلة في GeoGebra
+        </button>
       )}
       {message.warnings?.map((warning, index) => (
         <div className="assistant-message-warning" key={`${warning}-${index}`}>

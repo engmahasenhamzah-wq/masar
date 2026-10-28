@@ -71,15 +71,19 @@ export default function Quiz() {
       <div className="page-container">
         <PageHeading
           eyebrow={
-            quiz.origin === "teacher"
-              ? "محتوى مضاف من المعلم"
-              : "اختبار تجريبي عام"
+            quiz.origin === "generated"
+              ? "تدريب ذاتي من مادة مفهرسة"
+              : quiz.origin === "teacher"
+                ? "تكليف"
+                : "اختبار تجريبي عام"
           }
           title="تدرّب على طريقتك"
           description={
-            quiz.origin === "teacher"
-              ? "أسئلة نشرها المعلم في هذه الجلسة؛ تظهر معلومات المصدر التي أضافها بجانب السؤال. النتيجة محلية ولا تُحفظ في حساب."
-              : "هذه عينة رياضية أصلية من تصميم مسار للمعاينة فقط، ولا تمثل سؤالًا منسوبًا إلى أي منهج أو اختبار دولي."
+            quiz.origin === "generated"
+              ? "هذه أسئلة تدريبية جديدة من مادة مفهرسة؛ ليست أسئلة رسمية منشورة. النتيجة محلية لهذه المحاولة."
+              : quiz.origin === "teacher"
+                ? "هذا تكليف للمعاينة؛ النتيجة لا تُرسل ولا تُحفظ في حساب طالب."
+                : "هذه عينة رياضية أصلية من تصميم مسار للمعاينة فقط، ولا تمثل سؤالًا منسوبًا إلى أي منهج أو اختبار دولي."
           }
         />
         {!quiz.started ? (
@@ -162,19 +166,19 @@ export default function Quiz() {
             >
               <div className="learning-meta">
                 <span className="tag is-sand">
-                  {quiz.origin === "teacher"
-                    ? "سؤال أضافه المعلم"
-                    : "سؤال عام للمعاينة"}
+                  {quiz.origin === "generated"
+                    ? "تدريب مولّد غير رسمي"
+                    : quiz.origin === "teacher"
+                      ? "سؤال تكليف"
+                      : "سؤال عام للمعاينة"}
                 </span>
                 <span className="tag">{current.skill}</span>
+                {current.difficulty && (
+                  <span className="tag is-sand">
+                    المستوى: {current.difficulty}
+                  </span>
+                )}
               </div>
-              {current.sourceName && (
-                <p className="form-help" style={{ marginTop: ".6rem" }}>
-                  المصدر الذي أضافه المعلم: {current.sourceName} ·{" "}
-                  {current.sourceReference}
-                  {current.unit ? ` · الوحدة: ${current.unit}` : ""}
-                </p>
-              )}
               <h2 id="question-text">{current.prompt}</h2>
               <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
                 <legend className="form-help" style={{ marginBottom: ".7rem" }}>

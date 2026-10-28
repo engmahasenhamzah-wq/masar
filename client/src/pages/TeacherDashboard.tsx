@@ -1,81 +1,139 @@
-import { useState } from "react";
-import { Link } from "wouter";
+import { useState, type FormEvent } from "react";
 import {
-  BookOpen,
+  CalendarClock,
   Check,
-  CircleHelp,
-  ClipboardList,
+  ClipboardCheck,
   FileQuestion,
   GraduationCap,
-  Pencil,
   Plus,
+  Send,
   ShieldAlert,
   Trash2,
-  UsersRound,
+  X,
 } from "lucide-react";
 import { PageHeading, SiteFrame } from "@/components/masar/SiteFrame";
-import { QuestionEditor } from "@/components/masar/QuestionEditor";
-import TestBuilder from "@/components/masar/TestBuilder";
-import { questionCategoryLabels, useMasar } from "@/contexts/MasarContext";
-import type { CurriculumEntry } from "@/lib/masar";
+import { useMasar, type TestQuestion } from "@/contexts/MasarContext";
+import { grade10UnitsForSemester } from "@/lib/grade10-curriculum";
+import type { Choice } from "@/lib/masar";
 
-const tabs = [
-  { key: "content", label: "الصفوف والأسئلة", Icon: BookOpen },
-  { key: "tests", label: "الاختبارات", Icon: ClipboardList },
-  { key: "rooms", label: "الغرف", Icon: UsersRound },
-  { key: "results", label: "نتائج الطلبة", Icon: FileQuestion },
-] as const;
+type DraftQuestion = {
+  id: string;
+  prompt: string;
+  choices: Choice[];
+  correctIds: string[];
+  multiple: boolean;
+  explanation: string;
+};
 
-type TeacherTab = (typeof tabs)[number]["key"];
+function newQuestion(): DraftQuestion {
+  return {
+    id: `teacher-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    prompt: "",
+    choices: [
+      { id: "a", label: "" },
+      { id: "b", label: "" },
+      { id: "c", label: "" },
+      { id: "d", label: "" },
+    ],
+    correctIds: ["a"],
+    multiple: false,
+    explanation: "",
+  };
+}
+
+const gradeOptions = Array.from({ length: 12 }, (_, index) =>
+  String(index + 1)
+);
 
 export default function TeacherDashboard() {
-  const {
-    entries,
-    addEntry,
-    updateEntry,
-    removeEntry,
-    pointRules,
-    updatePointRules,
-  } = useMasar();
-  const [tab, setTab] = useState<TeacherTab>("content");
-  const [editing, setEditing] = useState<CurriculumEntry | null>(null);
-  const [showEditor, setShowEditor] = useState(false);
+  const { assignments, addAssignment, removeAssignment } = useMasar();
+  const [type, setType] = useState<"homework" | "test">("homework");
+  const [title, setTitle] = useState("");
+  const [grade, setGrade] = useState("10");
+  const [semester, setSemester] = useState<"1" | "2">("1");
+  const [unit, setUnit] = useState("المعادلات");
+  const [instructions, setInstructions] = useState("");
+  const [dueAt, setDueAt] = useState("");
+  const [duration, setDuration] = useState(20);
+  const [questions, setQuestions] = useState<DraftQuestion[]>([newQuestion()]);
   const [notice, setNotice] = useState("");
-  const published = entries.filter(entry => entry.published).length;
-  const grades = new Set(entries.map(entry => entry.grade).filter(Boolean))
-    .size;
+  const [error, setError] = useState("");
 
-  const saveQuestion = (
-    entry: Omit<CurriculumEntry, "id" | "createdAt">,
-    id?: string
-  ) => {
-    if (id) updateEntry(id, { ...entry, published: false });
-    else addEntry(entry);
-    setShowEditor(false);
-    setEditing(null);
-    setNotice(
-      id
-        ? "تم تحديث المسودة محليًا؛ أعد مراجعة المصدر ثم انشرها."
-        : "أُضيفت المسودة لهذه المعاينة فقط."
+  const updateQuestion = (id: string, patch: Partial<DraftQuestion>) => {
+    setQuestions(current =>
+      current.map(question =>
+        question.id === id ? { ...question, ...patch } : question
+      )
     );
   };
 
-  const publish = (entry: CurriculumEntry) => {
+  const chooseCorrect = (question: DraftQuestion, choiceId: string) => {
+    const correctIds = question.multiple
+      ? question.correctIds.includes(choiceId)
+        ? question.correctIds.filter(id => id !== choiceId)
+        : [...question.correctIds, choiceId]
+      : [choiceId];
+    updateQuestion(question.id, { correctIds });
+  };
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError("");
+    if (!title.trim() || !unit.trim() || !instructions.trim()) {
+      setError("أكملي عنوان الواجب أو الاختبار والوحدة والتعليمات.");
+      return;
+    }
     if (
-      !entry.published &&
-      entry.category !== "general" &&
-      (!entry.sourceName || !entry.sourceReference || !entry.sourceReviewed)
+      type === "test" &&
+      questions.some(
+        question =>
+          !question.prompt.trim() ||
+          question.choices.some(choice => !choice.label.trim()) ||
+          !question.correctIds.length ||
+          (question.multiple
+            ? question.correctIds.length < 2
+            : question.correctIds.length !== 1)
+      )
     ) {
-      setNotice(
-        "لا يمكن نشر سؤال منسوب إلى مصدر دون اسم المرجع وتفاصيله وتأكيد مراجعة حديثة."
+      setError(
+        "أكملي نص كل سؤال وخياراته، وحددي إجابة صحيحة واحدة أو أكثر حسب إعداد السؤال."
       );
       return;
     }
-    updateEntry(entry.id, { published: !entry.published });
+    const testQuestions: TestQuestion[] =
+      type === "test"
+        ? questions.map(question => ({
+            id: question.id,
+            category: "general",
+            prompt: question.prompt.trim(),
+            choices: question.choices.map(choice => ({
+              ...choice,
+              label: choice.label.trim(),
+            })),
+            correctIds: question.correctIds,
+            multiple: question.multiple,
+            explanation: question.explanation.trim(),
+            skill: unit.trim(),
+            unit: unit.trim(),
+          }))
+        : [];
+    addAssignment({
+      type,
+      title: title.trim(),
+      grade,
+      unit: unit.trim(),
+      instructions: instructions.trim(),
+      dueAt,
+      duration: type === "test" ? duration : 0,
+      ...(type === "test" ? { questions: testQuestions } : {}),
+    });
+    setTitle("");
+    setInstructions("");
+    setDueAt("");
+    setQuestions([newQuestion()]);
+    setError("");
     setNotice(
-      entry.published
-        ? "أُخفي السؤال من عرض الطلبة."
-        : "نُشر السؤال في المعاينة بعد مراجعة المعلم."
+      "أُضيف التكليف والأسئلة إلى هذه الجلسة للمعاينة؛ لم يُرسل إلى طالب أو يُحفظ على الخادم."
     );
   };
 
@@ -83,264 +141,372 @@ export default function TeacherDashboard() {
     <SiteFrame active="home">
       <div className="page-container">
         <PageHeading
-          eyebrow="لوحة المعلم"
-          title="إدارة التعلّم"
-          description="أضف الصف والوحدة والدرس والأسئلة والاختبارات. كل التعديلات في ذاكرة هذه المعاينة وليست بيانات منشورة أو محفوظة بشكل دائم."
+          eyebrow="بوابة المعلم"
+          title="إعداد واجب أو اختبار"
+          description="مساحة مخصصة للتكليفات فقط. مصادر المنهج الأساسية يديرها النظام تلقائيًا؛ لا تتطلب إدخال المعلم أو اعتماده."
           aside={
             <span className="tag is-sand">
-              <ShieldAlert size={15} /> صلاحيات غير مفعّلة
+              <ShieldAlert size={15} aria-hidden="true" /> واجهة معاينة
             </span>
           }
         />
-        <div className="workspace-header">
-          <div className="workspace-header-copy">
-            <span className="track-icon">
-              <GraduationCap size={21} />
-            </span>
-            <div>
-              <h2>مساحة المعلم</h2>
-              <p>معاينة واجهة الإدارة؛ لا توجد حسابات طلاب أو سجلات نتائج.</p>
-            </div>
-          </div>
-          <Link href="/admin" className="btn btn-secondary btn-small">
-            لوحة مدير الموقع
-          </Link>
+        <div className="inline-notice" style={{ marginBottom: "1rem" }}>
+          <GraduationCap size={18} aria-hidden="true" />
+          <p>
+            <strong>حدود هذه النسخة:</strong> تُحفظ التكليفات والأسئلة في ذاكرة
+            الجلسة الحالية فقط. الإرسال الحقيقي يتطلب دخول معلم موثقًا وصلاحيات
+            تربط التكليف بصف وطلاب.
+          </p>
         </div>
-        <div className="workspace-grid" aria-label="ملخص معاينة المحتوى">
-          <div className="metric-card">
-            <span>صفوف بها محتوى</span>
-            <strong>{grades}</strong>
-          </div>
-          <div className="metric-card">
-            <span>أسئلة منشورة في الجلسة</span>
-            <strong>{published}</strong>
-          </div>
-          <div className="metric-card">
-            <span>نتائج طلاب محفوظة</span>
-            <strong>٠</strong>
-          </div>
-        </div>
-        <div
-          className="workspace-tabs"
-          role="tablist"
-          aria-label="أقسام لوحة المعلم"
-        >
-          {tabs.map(({ key, label, Icon }) => (
+
+        <section className="form-card" aria-labelledby="teacher-work-title">
+          <h2 id="teacher-work-title" className="auth-title">
+            تكليف جديد
+          </h2>
+          <div
+            className="segmented-control"
+            role="group"
+            aria-label="نوع التكليف"
+          >
             <button
               type="button"
-              className="workspace-tab"
-              role="tab"
-              aria-selected={tab === key}
-              key={key}
-              onClick={() => {
-                setTab(key);
-                setNotice("");
-              }}
+              aria-pressed={type === "homework"}
+              onClick={() => setType("homework")}
             >
-              {label}{" "}
-              <Icon
-                size={15}
-                style={{ verticalAlign: "middle", marginInlineStart: ".2rem" }}
-              />
+              واجب
             </button>
-          ))}
-        </div>
-        {notice && (
-          <div className="success-message" role="status" aria-live="polite">
-            {notice}
+            <button
+              type="button"
+              aria-pressed={type === "test"}
+              onClick={() => setType("test")}
+            >
+              اختبار
+            </button>
           </div>
-        )}
-
-        {tab === "content" && (
-          <section className="card-stack" style={{ marginTop: "1rem" }}>
-            {showEditor ? (
-              <QuestionEditor
-                key={editing?.id ?? "new-question"}
-                initial={editing}
-                onSave={saveQuestion}
-                onCancel={() => {
-                  setShowEditor(false);
-                  setEditing(null);
-                }}
+          <form
+            className="form-grid"
+            style={{ marginTop: "1rem" }}
+            onSubmit={submit}
+          >
+            <div className="form-field full">
+              <label htmlFor="assignment-title">
+                عنوان {type === "test" ? "الاختبار" : "الواجب"}
+              </label>
+              <input
+                id="assignment-title"
+                value={title}
+                onChange={event => setTitle(event.target.value)}
+                maxLength={100}
+                required
               />
-            ) : (
-              <div className="surface-card">
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    gap: "1rem",
-                    flexWrap: "wrap",
-                  }}
-                >
-                  <div>
-                    <h2 style={{ marginBottom: ".2rem" }}>
-                      الصفوف والوحدات والأسئلة
-                    </h2>
-                    <p style={{ margin: 0, color: "var(--muted)" }}>
-                      يرتبط كل سؤال بصف ووحدة ودرس ومهارة. لا تُنشر الأسئلة
-                      المنهجية قبل توثيق المرجع.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-small"
-                    onClick={() => {
-                      setEditing(null);
-                      setShowEditor(true);
+            </div>
+            <div className="form-field">
+              <label htmlFor="assignment-grade">الصف</label>
+              <select
+                id="assignment-grade"
+                value={grade}
+                onChange={event => setGrade(event.target.value)}
+              >
+                {gradeOptions.map(value => (
+                  <option key={value} value={value}>
+                    الصف {value}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {grade === "10" ? (
+              <>
+                <div className="form-field">
+                  <label htmlFor="assignment-semester">الفصل</label>
+                  <select
+                    id="assignment-semester"
+                    value={semester}
+                    onChange={event => {
+                      setSemester(event.target.value as "1" | "2");
+                      setUnit("");
                     }}
                   >
-                    <Plus size={17} /> إضافة سؤال
-                  </button>
+                    <option value="1">الفصل الأول</option>
+                    <option value="2">الفصل الثاني</option>
+                  </select>
                 </div>
+                <div className="form-field full">
+                  <label htmlFor="assignment-unit">الوحدة</label>
+                  <select
+                    id="assignment-unit"
+                    value={unit}
+                    onChange={event => setUnit(event.target.value)}
+                    required
+                  >
+                    <option value="">اختاري وحدة موثقة</option>
+                    {grade10UnitsForSemester(semester).map(item => (
+                      <option key={item.id} value={item.name}>
+                        الوحدة {item.number}: {item.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </>
+            ) : (
+              <div className="form-field">
+                <label htmlFor="assignment-unit">الوحدة</label>
+                <input
+                  id="assignment-unit"
+                  value={unit}
+                  onChange={event => setUnit(event.target.value)}
+                  placeholder="اكتبي اسم الوحدة"
+                  maxLength={120}
+                  required
+                />
               </div>
             )}
-            {entries.length === 0 ? (
-              <div className="empty-state">
-                <BookOpen size={27} />
-                <h3>لا توجد أسئلة مضافة</h3>
-                <p>
-                  ابدأ بإضافة سؤال ومساره وصفه ووحدته. تبقى المسودة محلية إلى أن
-                  ينشرها المعلم.
-                </p>
+            <div className="form-field">
+              <label htmlFor="assignment-due">موعد التسليم (اختياري)</label>
+              <input
+                id="assignment-due"
+                type="date"
+                value={dueAt}
+                onChange={event => setDueAt(event.target.value)}
+              />
+            </div>
+            {type === "test" && (
+              <div className="form-field">
+                <label htmlFor="assignment-duration">
+                  مدة الاختبار بالدقائق
+                </label>
+                <input
+                  id="assignment-duration"
+                  type="number"
+                  min={1}
+                  max={180}
+                  value={duration}
+                  onChange={event => setDuration(Number(event.target.value))}
+                />
               </div>
-            ) : (
-              <div className="data-list">
-                {entries.map(entry => (
-                  <article className="data-row" key={entry.id}>
-                    <div>
-                      <div className="learning-meta">
-                        <span
-                          className={`tag${entry.category === "general" ? " is-sand" : " is-olive"}`}
+            )}
+            <div className="form-field full">
+              <label htmlFor="assignment-instructions">تعليمات للطلاب</label>
+              <textarea
+                id="assignment-instructions"
+                value={instructions}
+                onChange={event => setInstructions(event.target.value)}
+                maxLength={1200}
+                required
+              />
+            </div>
+
+            {type === "test" && (
+              <fieldset className="teacher-questions full">
+                <legend>أسئلة الاختبار</legend>
+                <p className="form-help">
+                  تُعدّ الأسئلة يدويًا لهذا التكليف فقط؛ لا تُنسب إلى مصدر منهجي
+                  أو نموذج منشور.
+                </p>
+                {questions.map((question, index) => (
+                  <article className="teacher-question-card" key={question.id}>
+                    <div className="teacher-question-heading">
+                      <strong>السؤال {index + 1}</strong>
+                      {questions.length > 1 && (
+                        <button
+                          type="button"
+                          className="icon-button"
+                          aria-label={`حذف السؤال ${index + 1}`}
+                          onClick={() =>
+                            setQuestions(current =>
+                              current.filter(item => item.id !== question.id)
+                            )
+                          }
                         >
-                          {questionCategoryLabels[entry.category]}
-                        </span>
-                        <span className="tag">
-                          {entry.published ? "منشور للمعاينة" : "مسودة"}
-                        </span>
-                        {entry.grade && (
-                          <span className="tag">{entry.grade}</span>
-                        )}
-                        {entry.unit && (
-                          <span className="tag">{entry.unit}</span>
-                        )}
-                      </div>
-                      <h3 style={{ marginTop: ".5rem" }}>{entry.prompt}</h3>
-                      <p>
-                        المهارة: {entry.skill} · المصدر:{" "}
-                        {entry.sourceName || "غير محدد"} · المرجع:{" "}
-                        {entry.sourceReference || "لا يوجد"}
-                      </p>
+                          <X size={16} />
+                        </button>
+                      )}
                     </div>
-                    <div className="data-row-actions">
-                      <button
-                        className="btn btn-secondary btn-small"
-                        type="button"
-                        onClick={() => {
-                          setEditing(entry);
-                          setShowEditor(true);
-                        }}
-                      >
-                        <Pencil size={14} /> تعديل
-                      </button>
-                      <button
-                        className="btn btn-quiet btn-small"
-                        type="button"
-                        onClick={() => publish(entry)}
-                      >
-                        {entry.published ? "إخفاء" : "نشر"} <Check size={14} />
-                      </button>
-                      <button
-                        className="btn btn-danger btn-small"
-                        type="button"
-                        onClick={() => {
-                          removeEntry(entry.id);
-                          setNotice(
-                            "حُذفت المسودة من ذاكرة المعاينة الحالية فقط."
-                          );
-                        }}
-                        aria-label="حذف المسودة"
-                      >
-                        <Trash2 size={14} />
-                      </button>
+                    <label
+                      className="form-field full"
+                      htmlFor={`${question.id}-prompt`}
+                    >
+                      نص السؤال
+                      <textarea
+                        id={`${question.id}-prompt`}
+                        value={question.prompt}
+                        onChange={event =>
+                          updateQuestion(question.id, {
+                            prompt: event.target.value,
+                          })
+                        }
+                        maxLength={500}
+                        required
+                      />
+                    </label>
+                    <div className="teacher-choice-grid">
+                      {question.choices.map((choice, choiceIndex) => (
+                        <label
+                          className="teacher-choice-field"
+                          key={choice.id}
+                          htmlFor={`${question.id}-${choice.id}`}
+                        >
+                          <span>{String.fromCharCode(65 + choiceIndex)})</span>
+                          <input
+                            id={`${question.id}-${choice.id}`}
+                            value={choice.label}
+                            onChange={event =>
+                              updateQuestion(question.id, {
+                                choices: question.choices.map(item =>
+                                  item.id === choice.id
+                                    ? { ...item, label: event.target.value }
+                                    : item
+                                ),
+                              })
+                            }
+                            maxLength={180}
+                            required
+                          />
+                          <input
+                            type={question.multiple ? "checkbox" : "radio"}
+                            name={`correct-${question.id}`}
+                            checked={question.correctIds.includes(choice.id)}
+                            onChange={() => chooseCorrect(question, choice.id)}
+                            aria-label={`اعتبري الخيار ${String.fromCharCode(65 + choiceIndex)} إجابة صحيحة`}
+                          />
+                        </label>
+                      ))}
+                    </div>
+                    <label className="teacher-multiple-option">
+                      <input
+                        type="checkbox"
+                        checked={question.multiple}
+                        onChange={event =>
+                          updateQuestion(question.id, {
+                            multiple: event.target.checked,
+                            correctIds: event.target.checked
+                              ? question.correctIds
+                              : question.correctIds.slice(0, 1),
+                          })
+                        }
+                      />{" "}
+                      يسمح باختيار أكثر من إجابة
+                    </label>
+                    <label
+                      className="form-field full"
+                      htmlFor={`${question.id}-explanation`}
+                    >
+                      شرح الحل (اختياري)
+                      <textarea
+                        id={`${question.id}-explanation`}
+                        value={question.explanation}
+                        onChange={event =>
+                          updateQuestion(question.id, {
+                            explanation: event.target.value,
+                          })
+                        }
+                        maxLength={800}
+                      />
+                    </label>
+                    <div className="teacher-correct-hint">
+                      <Check size={15} /> حددي الإجابة الصحيحة من الخيارات
+                      أعلاه.
                     </div>
                   </article>
                 ))}
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-small"
+                  onClick={() =>
+                    setQuestions(current => [...current, newQuestion()])
+                  }
+                >
+                  <Plus size={15} /> إضافة سؤال
+                </button>
+              </fieldset>
+            )}
+
+            {error && (
+              <div
+                className="error-message"
+                role="alert"
+                style={{ gridColumn: "1 / -1" }}
+              >
+                {error}
               </div>
             )}
-            <div className="inline-notice">
-              <CircleHelp size={17} />
-              <p>
-                يتطلب حفظ المحتوى وإدارة فصول متعددة قاعدة بيانات وحساب معلم
-                موثق. تظهر الفلاتر في صفحة التدريب اعتمادًا على المحتوى المنشور
-                فقط.
-              </p>
+            <div className="form-field full">
+              <button className="btn btn-primary" type="submit">
+                {type === "test" ? (
+                  <FileQuestion size={17} />
+                ) : (
+                  <Send size={17} />
+                )}
+                معاينة الإرسال
+              </button>
             </div>
-          </section>
-        )}
-
-        {tab === "tests" && (
-          <section className="card-stack" style={{ marginTop: "1rem" }}>
-            <div className="surface-card">
-              <h2>إعدادات الاختبارات</h2>
-              <label className="checkbox-line">
-                <input
-                  type="checkbox"
-                  checked={pointRules.allowReview}
-                  onChange={event =>
-                    updatePointRules({
-                      ...pointRules,
-                      allowReview: event.target.checked,
-                    })
-                  }
-                />
-                <span>أتح للطالب مراجعة إجاباته بعد الاختبار.</span>
-              </label>
-              <p className="form-help" style={{ marginTop: ".5rem" }}>
-                يُطبّق هذا الخيار على الاختبار التجريبي التالي في الجلسة. يلزم
-                حفظ الإعداد في قاعدة البيانات للتطبيق الدائم.
-              </p>
+          </form>
+          {notice && (
+            <div className="success-message" role="status">
+              {notice}
             </div>
-            <TestBuilder />
-            <div className="surface-card">
-              <h2>مثال الاختبار العام</h2>
-              <p style={{ color: "var(--muted)" }}>
-                تضم المعاينة أربعة أسئلة رياضية أصلية لا تُنسب لأي منهج. يتوفر
-                وضع دون مؤقت ووضع مؤقت مع نتيجة وشرح.
-              </p>
-              <Link href="/quiz" className="btn btn-secondary">
-                فتح الاختبار
-              </Link>
+          )}
+        </section>
+
+        <section
+          className="section-block"
+          aria-labelledby="assignment-list-title"
+        >
+          <div className="section-heading">
+            <div>
+              <div className="eyebrow">
+                <span className="eyebrow-line" /> تكليفات هذه الجلسة
+              </div>
+              <h2 id="assignment-list-title">الواجبات والاختبارات المضافة</h2>
             </div>
-          </section>
-        )}
-
-        {tab === "rooms" && (
-          <section className="surface-card" style={{ marginTop: "1rem" }}>
-            <h2>إدارة غرف المنافسة</h2>
-            <p style={{ color: "var(--muted)" }}>
-              أنشئ غرفة خاصة أو راجع رمز الانضمام من واجهة المعاينة. البث
-              المباشر والترتيب يحتاجان إلى خدمة خادم فورية.
-            </p>
-            <Link className="btn btn-secondary" href="/rooms">
-              فتح إدارة الغرف <UsersRound size={16} />
-            </Link>
-          </section>
-        )}
-
-        {tab === "results" && (
-          <section className="section-block" style={{ marginTop: "1rem" }}>
+          </div>
+          {assignments.length ? (
+            <div className="data-list">
+              {assignments.map(item => (
+                <article className="data-row" key={item.id}>
+                  <div>
+                    <div className="learning-meta">
+                      <span className="tag is-olive">
+                        {item.type === "test" ? "اختبار" : "واجب"}
+                      </span>
+                      <span className="tag">الصف {item.grade}</span>
+                      <span className="tag">{item.unit}</span>
+                    </div>
+                    <h3 style={{ marginTop: ".55rem" }}>{item.title}</h3>
+                    <p>{item.instructions}</p>
+                    <small className="form-help">
+                      {item.dueAt ? `التسليم ${item.dueAt}` : "دون موعد محدد"}
+                      {item.type === "test"
+                        ? ` · ${item.duration} دقيقة · ${item.questions?.length ?? 0} أسئلة`
+                        : ""}
+                    </small>
+                  </div>
+                  <div className="data-row-actions">
+                    <span className="tag is-sand">
+                      <CalendarClock size={14} /> معاينة محلية
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-danger btn-small"
+                      onClick={() => removeAssignment(item.id)}
+                      aria-label={`حذف ${item.title} من المعاينة`}
+                    >
+                      <Trash2 size={14} aria-hidden="true" />
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
             <div className="empty-state">
-              <FileQuestion size={27} />
-              <h3>لا توجد نتائج طلبة</h3>
+              <ClipboardCheck size={27} aria-hidden="true" />
+              <h3>لا توجد تكليفات في هذه الجلسة</h3>
               <p>
-                لا توجد حسابات طلاب أو نتائج حقيقية في النموذج. عند تشغيل قاعدة
-                البيانات، ستظهر نتائج الطلبة هنا بصلاحيات المعلم.
+                أضيفي واجبًا أو اختبارًا لمعاينة بطاقة التكليف قبل ربط الإرسال
+                الحقيقي.
               </p>
             </div>
-          </section>
-        )}
+          )}
+        </section>
       </div>
     </SiteFrame>
   );

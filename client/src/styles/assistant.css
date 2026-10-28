@@ -1525,3 +1525,123 @@
     justify-content: center;
   }
 }
+
+
+.geogebra-panel {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--paper);
+}
+.geogebra-panel-head,
+.geogebra-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.geogebra-panel-head {
+  justify-content: space-between;
+}
+.geogebra-panel-title h3 {
+  margin: 0;
+  font: 700 1rem "Cairo", "Tajawal", sans-serif;
+}
+.geogebra-panel-title p {
+  margin: 0.1rem 0 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.geogebra-equation {
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.38rem 0.65rem;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  color: var(--olive-deep);
+  background: var(--olive-soft);
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-weight: 700;
+}
+:root.dark .geogebra-equation {
+  color: #e8eddc;
+}
+.geogebra-status {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.geogebra-applet {
+  min-height: 380px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  background: #fff;
+}
+.geogebra-applet iframe {
+  display: block;
+  max-width: 100%;
+  border: 0;
+}
+.geogebra-fallback {
+  justify-self: start;
+}
+.assistant-geogebra-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+  padding: 0.42rem 0.68rem;
+  border: 1px solid color-mix(in srgb, var(--olive) 32%, var(--line));
+  border-radius: 0.65rem;
+  color: var(--olive-deep);
+  background: var(--olive-soft);
+  font-size: 0.84rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.assistant-geogebra-action:hover {
+  border-color: var(--olive);
+}
+:root.dark .assistant-geogebra-action {
+  color: #e8eddc;
+}
+@media (max-width: 600px) {
+  .geogebra-panel {
+    padding: 0.7rem;
+  }
+  .geogebra-applet {
+    min-height: 300px;
+  }
+}
+
+.assistant-source-proof {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem 0.8rem;
+  margin-top: 0.55rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.assistant-source-proof > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--olive-deep);
+  font-weight: 700;
+}
+.assistant-source-proof > a {
+  color: var(--olive-deep);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+:root.dark .assistant-source-proof > span,
+:root.dark .assistant-source-proof > a {
+  color: #c3d19b;
+}

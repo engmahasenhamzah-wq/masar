@@ -3,14 +3,17 @@ import { Link } from "wouter";
 import { CheckCircle2, MessageSquareText, ShieldCheck } from "lucide-react";
 import { PageHeading, SiteFrame } from "@/components/masar/SiteFrame";
 import { useMasar } from "@/contexts/MasarContext";
+import SourceLibrary from "@/components/masar/SourceLibrary";
 
 export default function Feedback() {
   const { addFeedback } = useMasar();
-  const [type, setType] = useState("اقتراح");
+  const reviewFromLink = new URLSearchParams(window.location.search).get("review") === "sources";
+  const [type, setType] = useState(reviewFromLink ? "مراجعة مصدر" : "اقتراح");
   const [subject, setSubject] = useState("");
   const [details, setDetails] = useState("");
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
+  const [sourceReviewOpen, setSourceReviewOpen] = useState(reviewFromLink);
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -21,10 +24,10 @@ export default function Feedback() {
     }
     // Public prototype: never retain the user's text in the shared preview dashboard.
     addFeedback({
-      type: "اقتراح · بيانات توضيحية",
+      type: `${type} · بيانات توضيحية`,
       subject: "مثال تجريبي لدورة مراجعة الرسائل",
       details:
-        "هذه رسالة توضيحية عامة لمعاينة حالات المراجعة والرد. لا تحتوي النص الذي كتبه المستخدم ولا أي بيانات شخصية. مثال الاقتراح: إضافة تعليمات أوضح قبل التدريب.",
+        "هذه رسالة توضيحية عامة لمعاينة حالات المراجعة والرد. لا تحتوي النص الذي كتبه المستخدم ولا أي بيانات شخصية.",
     });
     setSubject("");
     setDetails("");
@@ -38,7 +41,7 @@ export default function Feedback() {
         <PageHeading
           eyebrow="نستمع ونحسّن"
           title="الشكاوى والاقتراحات"
-          description="واجهة توضيحية للإرسال. لا تكتب بيانات شخصية؛ الرسائل الفعلية تحتاج إلى خادم وصلاحيات خاصة قبل تشغيلها."
+          description="أرسل ملاحظة أو راجع بيانات المصادر من مساحة واحدة. لا تكتب بيانات شخصية؛ الإرسال الحقيقي يحتاج إلى خادم وصلاحيات خاصة."
         />
         <section className="form-card" aria-labelledby="feedback-title">
           <div className="learning-meta">
@@ -47,25 +50,19 @@ export default function Feedback() {
             </span>
             <span className="tag is-sand">معاينة فقط</span>
           </div>
-          <h2
-            id="feedback-title"
-            style={{
-              margin: ".75rem 0 .3rem",
-              fontFamily: "Cairo, sans-serif",
-            }}
-          >
+          <h2 id="feedback-title" className="auth-title">
             ما الذي تود مشاركته؟
           </h2>
           <p style={{ color: "var(--muted)", marginTop: 0 }}>
-            يتضمن النموذج نوع الرسالة وموضوعها وتفاصيلها. لا نطلب بريدًا أو
-            اسمًا.
+            اختر نوع الرسالة، ويمكنك اختيار «مراجعة مصدر» إذا لاحظت خطأً في مرجع.
+            لا نطلب بريدًا أو اسمًا.
           </p>
           <div className="inline-notice" style={{ marginBottom: "1rem" }}>
             <ShieldCheck size={18} />
             <p>
-              <strong>خصوصية المعاينة:</strong> لا يُحفظ النص الذي تكتبه ولا
-              يظهر في لوحة الإدارة العامة. بعد الضغط يُمسح، وتُضاف رسالة توضيحية
-              جاهزة بدلًا منه لمعاينة دورة المراجعة.
+              <strong>خصوصية المعاينة:</strong> لا يُحفظ النص الذي تكتبه ولا يظهر
+              في لوحة الإدارة العامة. بعد الضغط يُمسح، وتُضاف رسالة توضيحية جاهزة
+              بدلًا منه لمعاينة دورة المراجعة.
             </p>
           </div>
           <form className="form-grid" onSubmit={submit}>
@@ -80,6 +77,7 @@ export default function Feedback() {
                 <option>شكوى</option>
                 <option>مشكلة تقنية</option>
                 <option>استفسار</option>
+                <option>مراجعة مصدر</option>
               </select>
             </div>
             <div className="form-field">
@@ -88,7 +86,7 @@ export default function Feedback() {
                 id="feedback-subject"
                 value={subject}
                 onChange={event => setSubject(event.target.value)}
-                placeholder="عنوان مختصر للمعاينة"
+                placeholder={type === "مراجعة مصدر" ? "اسم المرجع أو رقم الصفحة" : "عنوان مختصر للمعاينة"}
                 required
                 maxLength={100}
               />
@@ -99,7 +97,7 @@ export default function Feedback() {
                 id="feedback-details"
                 value={details}
                 onChange={event => setDetails(event.target.value)}
-                placeholder="جرّب كتابة تفاصيل عامة دون معلومات شخصية"
+                placeholder={type === "مراجعة مصدر" ? "اذكر ما تريد تصحيحه، مثل سنة الطبعة أو الصف أو الفصل، دون بيانات شخصية." : "جرّب كتابة تفاصيل عامة دون معلومات شخصية"}
                 required
                 maxLength={1500}
               />
@@ -126,6 +124,28 @@ export default function Feedback() {
             </div>
           )}
         </section>
+
+        <details
+          className="source-review-shell"
+          id="source-review"
+          open={sourceReviewOpen}
+          onToggle={event => setSourceReviewOpen(event.currentTarget.open)}
+        >
+          <summary>
+            <span><ShieldCheck size={18} aria-hidden="true" /> مراجعة المصادر المعتمدة</span>
+            <span className="tag">اختر الصف والطبعة والوحدة</span>
+          </summary>
+          <div className="source-review-body">
+            <p>
+              يعتمد مساعد مسار على سجلات رسمية داخلية؛ هذه هي المساحة الوحيدة
+              لعرض تفاصيلها. سنة الطبعة منفصلة عن العام الدراسي، وقد لا يتوفر ملف
+              قابل للقراءة لكل إصدار. اختيار الوحدة يوجّه الاسترجاع؛ ولا يُنشئ
+              محتوى غير موجود في المادة المفهرسة.
+            </p>
+            {sourceReviewOpen && <SourceLibrary reviewMode />}
+          </div>
+        </details>
+
         <div
           className="inline-notice"
           style={{ maxWidth: 720, margin: "1rem auto 0" }}

@@ -22,7 +22,7 @@ import { questionCategoryLabels, useMasar } from "@/contexts/MasarContext";
 
 const tabs = [
   { key: "identity", label: "الهوية", Icon: Settings2 },
-  { key: "content", label: "المحتوى والمصادر", Icon: BookMarked },
+  { key: "content", label: "التوصيات والأدوات", Icon: BookMarked },
   { key: "points", label: "قواعد النقاط", Icon: Check },
   { key: "ai", label: "مساعد الذكاء الاصطناعي", Icon: Bot },
   { key: "roles", label: "المستخدمون والأدوار", Icon: UserCog },
@@ -37,8 +37,6 @@ export default function AdminDashboard() {
     updateSiteInfo,
     pointRules,
     updatePointRules,
-    entries,
-    updateEntry,
     aiProvider,
     setAiProvider,
     geoActivities,
@@ -56,11 +54,6 @@ export default function AdminDashboard() {
   const [activityUrl, setActivityUrl] = useState("");
   const [activityDescription, setActivityDescription] = useState("");
   const [recommendationDraft, setRecommendationDraft] = useState("");
-  const published = entries.filter(entry => entry.published).length;
-  const sources = entries.filter(
-    entry => entry.sourceName && entry.category !== "general"
-  );
-
   const saveIdentity = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     updateSiteInfo(formInfo);
@@ -102,7 +95,7 @@ export default function AdminDashboard() {
         <PageHeading
           eyebrow="لوحة مدير الموقع"
           title="إعدادات مسار"
-          description="إدارة الواجهة والمحتوى وقواعد النقاط والروابط. هذه لوحة معاينة عامة وليست نظام صلاحيات؛ لا تحتوي بيانات مستخدمين حقيقية."
+          description="إعداد الهوية والتوصيات وقواعد النقاط وروابط GeoGebra. هذه لوحة معاينة عامة وليست نظام صلاحيات؛ لا تحتوي بيانات مستخدمين حقيقية."
           aside={
             <span className="tag is-sand">
               <ShieldAlert size={15} /> صلاحيات غير مفعّلة
@@ -173,19 +166,6 @@ export default function AdminDashboard() {
                   }
                 />
               </div>
-              <div className="form-field">
-                <label htmlFor="teacher-name">المعلمة</label>
-                <input
-                  id="teacher-name"
-                  value={formInfo.teacherName}
-                  onChange={event =>
-                    setFormInfo({
-                      ...formInfo,
-                      teacherName: event.target.value,
-                    })
-                  }
-                />
-              </div>
               <div className="form-field full">
                 <label htmlFor="school-name">المدرسة</label>
                 <input
@@ -205,7 +185,8 @@ export default function AdminDashboard() {
             <div className="inline-notice" style={{ marginTop: "1rem" }}>
               <CircleHelp size={18} />
               <p>
-                الاسم الحالي يظهر في الرئيسية. يتطلب حفظ التحديثات بين الجلسات
+                تظهر بيانات الطالبة والمدرسة في الرئيسية. لا توجد خانة أو حاجة
+                لاعتماد المحتوى على المعلمة؛ يتطلب حفظ التحديثات بين الجلسات
                 قاعدة بيانات وصلاحية مدير موقع موثقة.
               </p>
             </div>
@@ -215,57 +196,14 @@ export default function AdminDashboard() {
         {tab === "content" && (
           <section className="card-stack" style={{ marginTop: "1rem" }}>
             <div className="surface-card">
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: "1rem",
-                  flexWrap: "wrap",
-                }}
-              >
-                <div>
-                  <h2 style={{ marginBottom: ".2rem" }}>المحتوى والمصادر</h2>
-                  <p style={{ margin: 0, color: "var(--muted)" }}>
-                    الأسئلة التي يضيفها المعلم: {entries.length}. المنشور منها
-                    في المعاينة: {published}.
-                  </p>
-                </div>
-                <Link href="/teacher" className="btn btn-secondary btn-small">
-                  إدارة الأسئلة <FileText size={15} />
-                </Link>
-              </div>
-              {sources.length ? (
-                <div className="data-list" style={{ marginTop: "1rem" }}>
-                  {sources.map(entry => (
-                    <div className="data-row" key={entry.id}>
-                      <div>
-                        <h3>
-                          {entry.sourceName} —{" "}
-                          {questionCategoryLabels[entry.category]}
-                        </h3>
-                        <p>
-                          {entry.sourceReference} · {entry.grade} · {entry.unit}
-                        </p>
-                      </div>
-                      <span
-                        className={`tag${entry.published ? " is-olive" : ""}`}
-                      >
-                        {entry.published ? "ظاهر للطلبة في المعاينة" : "مسودة"}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="empty-state" style={{ marginTop: "1rem" }}>
-                  <BookMarked size={25} />
-                  <h3>لا توجد مصادر مضافة</h3>
-                  <p>
-                    لا يعرض النظام محتوى منسوبًا إلى مصدر قبل إدخاله من المعلم
-                    ومراجعته.
-                  </p>
-                </div>
-              )}
+              <h2>المناهج والمراجع</h2>
+              <p style={{ color: "var(--muted)" }}>
+                يجلب مساعد مسار المراجع الموثقة داخليًا ولا يعتمد على إضافة
+                المعلمة. لا تُعرض تفاصيلها إلا في مساحة مراجعة المصادر المخصصة.
+              </p>
+              <Link href="/feedback?review=sources" className="btn btn-secondary btn-small">
+                مراجعة المصادر <ShieldAlert size={15} />
+              </Link>
             </div>
             <div className="surface-card">
               <h2>التوصيات التعليمية</h2>

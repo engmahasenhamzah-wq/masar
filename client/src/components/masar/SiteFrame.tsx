@@ -63,12 +63,7 @@ export function PrototypeNotice() {
     <div className="prototype-notice" role="note">
       <span className="notice-dot" aria-hidden="true" />
       <span>
-        <strong>مسار · نسخة تطوير</strong> — المساعد يرسل السؤال إلى خدمة AI من
-        الخادم.
-      </span>
-      <span className="notice-divider" aria-hidden="true" />
-      <span>
-        المصادر تُفهرس تلقائيًا؛ الحسابات والغرف والرسائل ما زالت للمعاينة فقط.
+        <strong>مسار · نسخة تطوير</strong> — المساعد متصل؛ الاختبارات المولّدة لا تُحفظ، والحسابات والواجبات والنتائج تحتاج مصادقة وصلاحيات.
       </span>
     </div>
   );
@@ -87,7 +82,7 @@ export function SiteFrame({
   const currentActive: NavKey | undefined =
     pathname === "/"
       ? "home"
-      : ["/training", "/quiz", "/results", "/sources"].includes(pathname)
+      : ["/training", "/quiz", "/results"].includes(pathname)
         ? "training"
         : pathname === "/rooms"
           ? "rooms"
@@ -163,11 +158,7 @@ export function SiteFrame({
             <p>خطوة بخطوة، يصبح التفكير الرياضي أوضح.</p>
           </div>
           <div className="footer-links" aria-label="روابط المساندة والإدارة">
-            <Link href="/sources">مكتبة المنهاج والمصادر</Link>
             <Link href="/feedback">الشكاوى والاقتراحات</Link>
-            <Link href="/teacher">
-              لوحة المعلم <span className="preview-label">معاينة</span>
-            </Link>
             <Link href="/admin">
               إدارة الموقع <span className="preview-label">معاينة</span>
             </Link>
