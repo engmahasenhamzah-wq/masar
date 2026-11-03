@@ -40,19 +40,35 @@ export interface AssistantReply {
   tools: string[];
 }
 export type LearningCategory = "jordan" | "pisa" | "international";
-export interface GeneratedPracticeQuestion {
+export type QuestionDifficulty = "medium" | "advanced";
+export interface BookPracticeQuestion {
   id: string;
   category: LearningCategory;
+  difficulty: QuestionDifficulty;
   prompt: string;
+  stimulus?: string;
   choices: { id: string; label: string }[];
   correctIds: string[];
   multiple: boolean;
   explanation: string;
   skill: string;
-  difficulty: "سهل" | "متوسط" | "متقدم";
   unit: string;
+  figureUrl?: string;
+  figureAlt?: string;
 }
 export interface SelfTestInput {
+  category: LearningCategory;
+  questionCount: number;
+  grade: string;
+  academicYear: string;
+  editionYear: string;
+  editionNumber: "all" | "first" | "second";
+  semester: "all" | "1" | "2";
+  unit: string;
+  skills?: string[];
+  difficultyLevels?: QuestionDifficulty[];
+}
+export interface SelfTestOptionsInput {
   category: LearningCategory;
   grade: string;
   academicYear: string;
@@ -61,11 +77,22 @@ export interface SelfTestInput {
   semester: "all" | "1" | "2";
   unit: string;
 }
-export interface SelfTestReply {
-  questions: GeneratedPracticeQuestion[];
+export interface SelfTestOptionsReply {
   category: LearningCategory;
-  model: string;
-  verifiedMaterialUsed: boolean;
+  availableCount: number;
+  difficultyCounts: Record<QuestionDifficulty, number>;
+  skills: Array<{
+    name: string;
+    availableCount: number;
+    difficultyCounts: Record<QuestionDifficulty, number>;
+  }>;
+  notice: string;
+}
+export interface SelfTestReply {
+  questions: BookPracticeQuestion[];
+  category: LearningCategory;
+  requestedCount: number;
+  availableCount: number;
   notice: string;
 }
 export interface AssistantStatus {

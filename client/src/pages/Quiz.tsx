@@ -71,16 +71,16 @@ export default function Quiz() {
       <div className="page-container">
         <PageHeading
           eyebrow={
-            quiz.origin === "generated"
-              ? "تدريب ذاتي من مادة مفهرسة"
+            quiz.origin === "book"
+              ? "اختبار ذاتي من النطاق المعتمد"
               : quiz.origin === "teacher"
                 ? "تكليف"
                 : "اختبار تجريبي عام"
           }
           title="تدرّب على طريقتك"
           description={
-            quiz.origin === "generated"
-              ? "هذه أسئلة تدريبية جديدة من مادة مفهرسة؛ ليست أسئلة رسمية منشورة. النتيجة محلية لهذه المحاولة."
+            quiz.origin === "book"
+              ? "أسئلة الاختيار وخياراتها مطبوعة كما هي في المادة المعتمدة للنطاق الذي اخترته. راجع النتيجة بعد الإنهاء؛ ولا تظهر تفاصيل المرجع هنا."
               : quiz.origin === "teacher"
                 ? "هذا تكليف للمعاينة؛ النتيجة لا تُرسل ولا تُحفظ في حساب طالب."
                 : "هذه عينة رياضية أصلية من تصميم مسار للمعاينة فقط، ولا تمثل سؤالًا منسوبًا إلى أي منهج أو اختبار دولي."
@@ -166,8 +166,8 @@ export default function Quiz() {
             >
               <div className="learning-meta">
                 <span className="tag is-sand">
-                  {quiz.origin === "generated"
-                    ? "تدريب مولّد غير رسمي"
+                  {quiz.origin === "book"
+                    ? "اختيار مطبوع موثق"
                     : quiz.origin === "teacher"
                       ? "سؤال تكليف"
                       : "سؤال عام للمعاينة"}
@@ -177,8 +177,20 @@ export default function Quiz() {
                   <span className="tag is-sand">
                     المستوى: {current.difficulty}
                   </span>
-                )}
+                  )}
               </div>
+              {current.stimulus && (
+                <p className="quiz-question-stimulus">{current.stimulus}</p>
+              )}
+              {current.figureUrl && (
+                <figure className="quiz-question-figure">
+                  <img
+                    src={current.figureUrl}
+                    alt={current.figureAlt ?? "شكل داعم للسؤال"}
+                    loading="lazy"
+                  />
+                </figure>
+              )}
               <h2 id="question-text">{current.prompt}</h2>
               <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
                 <legend className="form-help" style={{ marginBottom: ".7rem" }}>

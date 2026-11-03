@@ -23,10 +23,13 @@ import {
   type TestQuestion,
 } from "@/contexts/MasarContext";
 import {
-  generateMasarSelfTest,
+  createMasarSelfTest,
+  getMasarSelfTestOptions,
   isAbortError,
   type LearningCategory,
-  type MasarGeneratedQuestion,
+  type MasarBookQuestion,
+  type MasarSelfTestOptionsResponse,
+  type QuestionDifficulty,
 } from "@/lib/assistant-api";
 import { formatArabicNumber } from "@/lib/masar";
 import { buildQuizReport, type QuizReport } from "@/lib/quiz-report";
@@ -41,33 +44,47 @@ const tracks: Array<{
   {
     id: "jordan",
     title: "المنهاج الأردني",
-    detail:
-      "اختاري الصف والفصل والطبعة والوحدة. أولوية المحتوى الحالي للصف العاشر.",
+    detail: "اختيارات مطبوعة من اختبار نهاية الوحدة المحددة فقط.",
     Icon: GraduationCap,
   },
   {
     id: "pisa",
     title: "تدريب على التفكير بأسلوب PISA",
-    detail:
-      "المسائل السياقية لا تُنسب إلى PISA إلا إذا دعمها مصدر منشور موثّق.",
+    detail: "لا تظهر أسئلة إلا إذا وُسمت صراحةً PISA في المادة المعتمدة.",
     Icon: Lightbulb,
   },
   {
     id: "international",
     title: "الاختبارات الدولية",
-    detail: "تدريب جديد من المراجع المفهرسة، لا نسخة من اختبار منشور.",
+    detail:
+      "اختيارات مطبوعة من قسم «تدريب على الاختبارات الدولية» في الوحدة المحددة فقط.",
     Icon: Sparkles,
   },
 ];
 
-type GeneratedTest = {
-  questions: MasarGeneratedQuestion[];
+type PreparedTest = {
+  questions: MasarBookQuestion[];
   notice: string;
   category: LearningCategory;
   scope: StudyScope;
+  skills: string[];
+  difficultyLevels: QuestionDifficulty[];
+  requestedCount: number;
+  availableCount: number;
 };
 
-function scopeKey(category: LearningCategory, scope: StudyScope) {
+const difficultyLabels: Record<QuestionDifficulty, string> = {
+  medium: "متوسط",
+  advanced: "متقدم",
+};
+
+function scopeKey(
+  category: LearningCategory,
+  scope: StudyScope,
+  questionCount: number,
+  skills: string[],
+  difficultyLevels: QuestionDifficulty[]
+) {
   return [
     category,
     scope.grade,
@@ -76,21 +93,27 @@ function scopeKey(category: LearningCategory, scope: StudyScope) {
     scope.editionNumber,
     scope.semester,
     scope.unit,
+    questionCount,
+    JSON.stringify([...skills].sort()),
+    JSON.stringify([...difficultyLevels].sort()),
   ].join("\u001f");
 }
 
-function mapGeneratedQuestion(question: MasarGeneratedQuestion): TestQuestion {
+function mapBookQuestion(question: MasarBookQuestion): TestQuestion {
   return {
     id: question.id,
     category: question.category,
+    difficulty: difficultyLabels[question.difficulty],
     prompt: question.prompt,
+    stimulus: question.stimulus,
     choices: question.choices,
     correctIds: question.correctIds,
     multiple: question.multiple,
     explanation: question.explanation,
     skill: question.skill,
     unit: question.unit,
-    difficulty: question.difficulty,
+    figureUrl: question.figureUrl,
+    figureAlt: question.figureAlt,
   };
 }
 
@@ -271,12 +294,29 @@ export default function Training() {
       ? "report"
       : "customize"
   );
-  const [generated, setGenerated] = useState<GeneratedTest | null>(null);
+  const [generated, setGenerated] = useState<PreparedTest | null>(null);
+  const [questionCount, setQuestionCount] = useState(5);
+  const [testOptions, setTestOptions] =
+    useState<MasarSelfTestOptionsResponse | null>(null);
+  const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
+  const [difficultyLevels, setDifficultyLevels] = useState<QuestionDifficulty[]>([
+    "medium",
+    "advanced",
+  ]);
+  const [optionsLoading, setOptionsLoading] = useState(false);
+  const [optionsError, setOptionsError] = useState("");
+  const [optionsRetry, setOptionsRetry] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const requestRef = useRef<AbortController | null>(null);
   const requestVersionRef = useRef(0);
-  const currentScopeKey = scopeKey(category, studyScope);
+  const currentScopeKey = scopeKey(
+    category,
+    studyScope,
+    questionCount,
+    selectedSkills,
+    difficultyLevels
+  );
   const currentScopeKeyRef = useRef(currentScopeKey);
   currentScopeKeyRef.current = currentScopeKey;
 
@@ -288,7 +328,80 @@ export default function Training() {
     [activeQuestions, quiz.answers, quiz.reviewAllowed]
   );
 
+  const selectedAvailableCount = testOptions?.skills
+    .filter(skill => selectedSkills.includes(skill.name))
+    .reduce(
+      (total, skill) =>
+        total +
+        difficultyLevels.reduce(
+          (skillTotal, level) => skillTotal + skill.difficultyCounts[level],
+          0
+        ),
+      0
+    ) ?? 0;
+
   useEffect(() => () => requestRef.current?.abort(), []);
+
+  useEffect(() => {
+    if (studyScope.grade !== "10" || !studyScope.unit) {
+      setTestOptions(null);
+      setOptionsLoading(false);
+      setOptionsError("");
+      setSelectedSkills([]);
+      setDifficultyLevels(["medium", "advanced"]);
+      return;
+    }
+    const controller = new AbortController();
+    setOptionsLoading(true);
+    setOptionsError("");
+    setTestOptions(null);
+    setSelectedSkills([]);
+    void getMasarSelfTestOptions(
+      {
+        category,
+        grade: studyScope.grade,
+        academicYear: studyScope.academicYear,
+        editionYear: studyScope.editionYear,
+        editionNumber: studyScope.editionNumber,
+        semester: studyScope.semester,
+        unit: studyScope.unit,
+      },
+      controller.signal
+    )
+      .then(options => {
+        if (controller.signal.aborted) return;
+        setTestOptions(options);
+        setSelectedSkills(options.skills.map(skill => skill.name));
+        const availableLevels = (["medium", "advanced"] as const).filter(
+          level => options.difficultyCounts[level] > 0
+        );
+        setDifficultyLevels(
+          availableLevels.length ? [...availableLevels] : ["medium", "advanced"]
+        );
+      })
+      .catch(requestError => {
+        if (!isAbortError(requestError) && !controller.signal.aborted) {
+          setOptionsError(
+            requestError instanceof Error
+              ? requestError.message
+              : "تعذر تحميل المهارات المتاحة لهذا النطاق."
+          );
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setOptionsLoading(false);
+      });
+    return () => controller.abort();
+  }, [
+    category,
+    studyScope.grade,
+    studyScope.academicYear,
+    studyScope.editionYear,
+    studyScope.editionNumber,
+    studyScope.semester,
+    studyScope.unit,
+    optionsRetry,
+  ]);
 
   const invalidateGenerated = () => {
     requestVersionRef.current += 1;
@@ -310,8 +423,39 @@ export default function Training() {
     setError("");
   };
 
+  const handleQuestionCountChange = (value: string) => {
+    if (!value.trim()) return;
+    const parsed = Number(value);
+    if (!Number.isFinite(parsed)) return;
+    const next = Math.min(20, Math.max(1, Math.trunc(parsed)));
+    if (next === questionCount) return;
+    invalidateGenerated();
+    setQuestionCount(next);
+    setError("");
+  };
+
+  const toggleSkill = (skill: string) => {
+    invalidateGenerated();
+    setSelectedSkills(current =>
+      current.includes(skill)
+        ? current.filter(item => item !== skill)
+        : [...current, skill]
+    );
+    setError("");
+  };
+
+  const toggleDifficulty = (level: QuestionDifficulty) => {
+    invalidateGenerated();
+    setDifficultyLevels(current =>
+      current.includes(level)
+        ? current.filter(item => item !== level)
+        : [...current, level]
+    );
+    setError("");
+  };
+
   const createTest = async () => {
-    if (loading) return;
+    if (loading || optionsLoading || optionsError) return;
     setError("");
     setGenerated(null);
     setLoading(true);
@@ -319,20 +463,30 @@ export default function Training() {
     const controller = new AbortController();
     const requestId = ++requestVersionRef.current;
     const requestedScope = { ...studyScope };
-    const requestedKey = scopeKey(category, requestedScope);
+    const requestedCount = questionCount;
+    const requestedSkills = [...selectedSkills];
+    const requestedDifficultyLevels = [...difficultyLevels];
+    const requestedKey = scopeKey(
+      category,
+      requestedScope,
+      requestedCount,
+      requestedSkills,
+      requestedDifficultyLevels
+    );
     requestRef.current = controller;
     try {
-      const result = await generateMasarSelfTest(
+      const result = await createMasarSelfTest(
         {
           category,
-          grade: category === "jordan" ? requestedScope.grade : "",
-          academicYear:
-            category === "jordan" ? requestedScope.academicYear : "",
-          editionYear: category === "jordan" ? requestedScope.editionYear : "",
-          editionNumber:
-            category === "jordan" ? requestedScope.editionNumber : "all",
-          semester: category === "jordan" ? requestedScope.semester : "all",
-          unit: category === "jordan" ? requestedScope.unit : "",
+          questionCount: requestedCount,
+          grade: requestedScope.grade,
+          academicYear: requestedScope.academicYear,
+          editionYear: requestedScope.editionYear,
+          editionNumber: requestedScope.editionNumber,
+          semester: requestedScope.semester,
+          unit: requestedScope.unit,
+          skills: requestedSkills,
+          difficultyLevels: requestedDifficultyLevels,
         },
         controller.signal
       );
@@ -343,17 +497,15 @@ export default function Training() {
       ) {
         return;
       }
-      const difficultyRank = { سهل: 0, متوسط: 1, متقدم: 2 };
       setGenerated({
-        questions: result.questions
-          .slice()
-          .sort(
-            (left, right) =>
-              difficultyRank[left.difficulty] - difficultyRank[right.difficulty]
-          ),
+        questions: result.questions,
         notice: result.notice,
         category,
         scope: requestedScope,
+        skills: requestedSkills,
+        difficultyLevels: requestedDifficultyLevels,
+        requestedCount: result.requestedCount,
+        availableCount: result.availableCount,
       });
     } catch (requestError) {
       if (
@@ -378,13 +530,13 @@ export default function Training() {
     }
   };
 
-  const beginGenerated = (mode: "practice" | "timed") => {
+  const beginBookTest = (mode: "practice" | "timed") => {
     if (!generated?.questions.length) return;
     startQuiz(
       mode,
-      generated.questions.map(mapGeneratedQuestion),
+      generated.questions.map(mapBookQuestion),
       300,
-      "generated",
+      "book",
       generated.scope
     );
     navigate("/quiz");
@@ -473,7 +625,7 @@ export default function Training() {
                   </p>
                 </div>
                 <span className="selftest-count">
-                  <FileQuestion size={17} /> ٥ أسئلة
+                  <FileQuestion size={17} /> حتى ٢٠ سؤالًا
                 </span>
               </div>
 
@@ -512,11 +664,214 @@ export default function Training() {
                 variant="embedded"
               />
 
+              <section
+                className="selftest-focus-options"
+                aria-labelledby="selftest-focus-title"
+              >
+                <div>
+                  <h3 id="selftest-focus-title">اختاري المهارات والمستوى</h3>
+                  <p>
+                    لا يُنشأ سؤال جديد؛ تُعرض المهارات الموجودة في أسئلة الوحدة
+                    المطبوعة فقط.
+                  </p>
+                </div>
+                {optionsLoading && (
+                  <p className="selftest-options-status" role="status">
+                    <Loader2 className="assistant-spin" size={16} /> جارٍ
+                    تحميل المهارات المتاحة للوحدة
+                  </p>
+                )}
+                {optionsError && (
+                  <div className="selftest-options-error" role="alert">
+                    <span>{optionsError}</span>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-small"
+                      onClick={() => setOptionsRetry(value => value + 1)}
+                    >
+                      إعادة المحاولة
+                    </button>
+                  </div>
+                )}
+                {!optionsLoading && !optionsError && !testOptions && (
+                  <p className="form-help" role="note">
+                    اختاري وحدة من نطاق الصف العاشر الموثق لتحميل المهارات
+                    المتاحة.
+                  </p>
+                )}
+                {!optionsLoading &&
+                  !optionsError &&
+                  testOptions &&
+                  testOptions.skills.length === 0 && (
+                    <div className="selftest-options-empty" role="status">
+                      <CircleHelp size={18} /> <span>{testOptions.notice}</span>
+                    </div>
+                  )}
+                {!optionsLoading &&
+                  !optionsError &&
+                  Boolean(testOptions?.skills.length) && (
+                    <div className="selftest-focus-groups">
+                      <fieldset className="selftest-focus-group">
+                        <legend>المهارات المراد تطويرها</legend>
+                        <div className="selftest-skill-options">
+                          {testOptions?.skills.map((skill, index) => {
+                            const matchingCount = difficultyLevels.reduce(
+                              (sum, level) =>
+                                sum + skill.difficultyCounts[level],
+                              0
+                            );
+                            return (
+                              <label
+                                className="selftest-filter-option"
+                                key={skill.name}
+                                htmlFor={`selftest-skill-${index}`}
+                              >
+                                <input
+                                  id={`selftest-skill-${index}`}
+                                  type="checkbox"
+                                  checked={selectedSkills.includes(skill.name)}
+                                  disabled={
+                                    matchingCount === 0 &&
+                                    !selectedSkills.includes(skill.name)
+                                  }
+                                  onChange={() => toggleSkill(skill.name)}
+                                />
+                                <span>
+                                  <strong>{skill.name}</strong>
+                                  <small>
+                                    {formatArabicNumber(matchingCount)} سؤال
+                                  </small>
+                                </span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                        <div className="selftest-filter-actions">
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-small"
+                            onClick={() => {
+                              invalidateGenerated();
+                              setSelectedSkills(
+                                testOptions?.skills.map(skill => skill.name) ??
+                                  []
+                              );
+                            }}
+                          >
+                            تحديد كل المهارات
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-small"
+                            onClick={() => {
+                              invalidateGenerated();
+                              setSelectedSkills([]);
+                            }}
+                          >
+                            مسح التحديد
+                          </button>
+                        </div>
+                      </fieldset>
+                      <fieldset className="selftest-focus-group">
+                        <legend>مستوى الأسئلة</legend>
+                        <div className="selftest-level-options">
+                          {(["medium", "advanced"] as const).map(level => {
+                            const count =
+                              testOptions?.skills
+                                .filter(skill =>
+                                  selectedSkills.includes(skill.name)
+                                )
+                                .reduce(
+                                  (sum, skill) =>
+                                    sum + skill.difficultyCounts[level],
+                                  0
+                                ) ?? 0;
+                            const levelCount =
+                              testOptions?.difficultyCounts[level] ?? 0;
+                            return (
+                              <label
+                                className="selftest-filter-option"
+                                key={level}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={difficultyLevels.includes(level)}
+                                  disabled={levelCount === 0}
+                                  onChange={() => toggleDifficulty(level)}
+                                />
+                                <span>
+                                  <strong>{difficultyLabels[level]}</strong>
+                                  <small>
+                                    {formatArabicNumber(count)} سؤال
+                                  </small>
+                                </span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </fieldset>
+                      <p className="selftest-filter-summary" role="status">
+                        المتاح وفق تحديدك: {formatArabicNumber(selectedAvailableCount)}
+                        سؤال.
+                      </p>
+                      {selectedSkills.length > 0 &&
+                        difficultyLevels.length > 0 &&
+                        selectedAvailableCount === 0 && (
+                          <p className="selftest-options-status" role="status">
+                            لا توجد أسئلة تطابق الجمع بين هذه المهارات وهذا
+                            المستوى؛ غيّري أحد التحديدين.
+                          </p>
+                        )}
+                      <p className="selftest-difficulty-note" id="selftest-focus-note">
+                        وصف «متوسط/متقدم» تقدير تدريبي بحسب خطوات الحل، وليس
+                        تصنيفًا رسميًا مطبوعًا في الكتاب؛ أما نصوص الأسئلة
+                        والخيارات فتبقى كما وردت.
+                      </p>
+                      {(testOptions?.skills.length ?? 0) > 0 &&
+                        selectedSkills.length === 0 && (
+                          <p className="selftest-options-status" role="status">
+                            حددي مهارة واحدة على الأقل لإنشاء اختبار مركز.
+                          </p>
+                        )}
+                      {difficultyLevels.length === 0 && (
+                        <p className="selftest-options-status" role="status">
+                          حددي مستوى واحدًا على الأقل.
+                        </p>
+                      )}
+                    </div>
+                  )}
+              </section>
+
+              <label
+                className="selftest-question-count-field"
+                htmlFor="selftest-question-count"
+              >
+                <span>عدد الأسئلة المطلوبة</span>
+                <input
+                  id="selftest-question-count"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={20}
+                  step={1}
+                  value={questionCount}
+                  onChange={event =>
+                    handleQuestionCountChange(event.currentTarget.value)
+                  }
+                  aria-describedby="selftest-question-count-help"
+                />
+                <small id="selftest-question-count-help">
+                  اختاري من ١ إلى ٢٠. إذا كان عدد الأسئلة المطبوعة المطابقة أقل،
+                  سيظهر العدد المتاح دون توليد بدائل.
+                </small>
+              </label>
+
               <div className="selftest-action-row">
                 <p>
-                  <CircleHelp size={16} /> تُنشأ الأسئلة من مقتطفات مفهرسة
-                  مناسبة فقط؛ إذا لم يتوفر محتوى مطابق، سنوضح ذلك بدل اختلاق
-                  سؤال منسوب للمنهج.
+                  <CircleHelp size={16} /> يطابق البنك الصف والفصل وسنة الطبعة
+                  ورقمها والوحدة. لا يحدد الكتاب عامًا دراسيًا مستقلًا؛ لذلك لا
+                  ننسب إليه عامًا غير موثق. نستخدم نصوص الخيارات المطبوعة فقط،
+                  ولا نؤلف بدائل أو نخلط الوحدات.
                 </p>
                 <button
                   type="button"
@@ -524,19 +879,28 @@ export default function Training() {
                   onClick={() => void createTest()}
                   disabled={
                     loading ||
-                    (category === "jordan" &&
-                      studyScope.grade === "10" &&
-                      !studyScope.unit)
+                    optionsLoading ||
+                    Boolean(optionsError) ||
+                    (testOptions !== null && testOptions.availableCount === 0) ||
+                    (Boolean(testOptions?.skills.length) &&
+                      (selectedSkills.length === 0 ||
+                        difficultyLevels.length === 0 ||
+                        selectedAvailableCount === 0)) ||
+                    (studyScope.grade === "10" && !studyScope.unit)
                   }
                 >
-                  {loading ? (
+                  {loading || optionsLoading ? (
                     <>
                       <Loader2 className="assistant-spin" size={17} /> جارٍ
-                      إعداد الاختبار
+                      تجهيز الأسئلة المطابقة
+                    </>
+                  ) : testOptions?.availableCount === 0 ? (
+                    <>
+                      <CircleHelp size={17} /> لا توجد أسئلة مطابقة
                     </>
                   ) : (
                     <>
-                      <Sparkles size={17} /> أنشئي الاختبار
+                      <ShieldCheck size={17} /> جهّزي الاختبار الموثق
                     </>
                   )}
                 </button>
@@ -553,38 +917,58 @@ export default function Training() {
 
               {generated && (
                 <div
-                  className="generated-test-ready"
+                  className={`generated-test-ready${generated.questions.length ? "" : " is-empty"}`}
                   role="status"
                   aria-live="polite"
                 >
                   <div className="generated-test-ready-copy">
-                    <span className="tag is-olive">
-                      <CheckCircle2 size={14} /> جاهز للمحاولة
-                    </span>
+                    {generated.questions.length ? (
+                      <span className="tag is-olive">
+                        <CheckCircle2 size={14} /> جاهز للمحاولة
+                      </span>
+                    ) : (
+                      <span className="tag is-sand">
+                        <CircleHelp size={14} /> لا توجد أسئلة مطابقة
+                      </span>
+                    )}
                     <strong>
-                      {generated.category === "jordan"
-                        ? `الصف ${generated.scope.grade} · ${generated.scope.semester === "all" ? "الفصلان" : `الفصل ${generated.scope.semester}`} · ${generated.scope.unit}`
-                        : tracks.find(track => track.id === generated.category)
-                            ?.title}
+                      {`الصف ${generated.scope.grade} · ${generated.scope.semester === "all" ? "الفصلان" : `الفصل ${generated.scope.semester}`} · ${generated.scope.unit || "كل الوحدات"}`}
                     </strong>
+                    <small>
+                      {generated.questions.length
+                        ? `تم تجهيز ${formatArabicNumber(generated.questions.length)} من ${formatArabicNumber(generated.availableCount)} سؤالًا مطابقًا (المطلوب ${formatArabicNumber(generated.requestedCount)}).`
+                        : `لا يتوفر سؤال اختيار من متعدد موثق لمسار ${tracks.find(track => track.id === generated.category)?.title ?? "المسار المختار"} في هذا النطاق.`}
+                    </small>
                     <small>{generated.notice}</small>
+                    {generated.skills.length > 0 && (
+                      <small>
+                        المهارات: {generated.skills.join("، ")}
+                      </small>
+                    )}
+                    <small>
+                      المستوى: {generated.difficultyLevels
+                        .map(level => difficultyLabels[level])
+                        .join("، ")}
+                    </small>
                   </div>
-                  <div className="hero-actions">
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-small"
-                      onClick={() => beginGenerated("practice")}
-                    >
-                      دون مؤقت <BookOpenCheck size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-small"
-                      onClick={() => beginGenerated("timed")}
-                    >
-                      ٥ دقائق <Clock3 size={16} />
-                    </button>
-                  </div>
+                  {generated.questions.length > 0 && (
+                    <div className="hero-actions">
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-small"
+                        onClick={() => beginBookTest("practice")}
+                      >
+                        دون مؤقت <BookOpenCheck size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-small"
+                        onClick={() => beginBookTest("timed")}
+                      >
+                        ٥ دقائق <Clock3 size={16} />
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </section>

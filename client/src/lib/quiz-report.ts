@@ -10,7 +10,14 @@ export type AnswerDiagnosis =
 
 export type QuizReportQuestion = Pick<
   TestQuestion,
-  "id" | "prompt" | "skill" | "difficulty" | "unit"
+  | "id"
+  | "prompt"
+  | "skill"
+  | "difficulty"
+  | "unit"
+  | "stimulus"
+  | "figureUrl"
+  | "figureAlt"
 >;
 
 export type QuizReviewDetails = {
@@ -149,6 +156,9 @@ export function buildQuizReport(
       question: {
         id: question.id,
         prompt: question.prompt,
+        stimulus: question.stimulus,
+        figureUrl: question.figureUrl,
+        figureAlt: question.figureAlt,
         skill: skillName(question),
         difficulty: question.difficulty,
         unit: question.unit,

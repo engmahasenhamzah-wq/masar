@@ -1,4 +1,6 @@
 import type { StudyOptions } from "@shared/study-scope";
+import type { QuestionDifficulty } from "@shared/masar";
+export type { QuestionDifficulty } from "@shared/masar";
 import { validateGeoGebraPlan, type GeoGebraPlan } from "@shared/geogebra";
 
 export type AssistantRole = "user" | "assistant";
@@ -83,7 +85,7 @@ export type MasarChatRequest = {
   sourceIds?: string[];
 };
 
-export type MasarSelfTestRequest = {
+export type MasarSelfTestScopeRequest = {
   category: LearningCategory;
   grade: string;
   academicYear: string;
@@ -93,24 +95,45 @@ export type MasarSelfTestRequest = {
   unit: string;
 };
 
-export type MasarGeneratedQuestion = {
+export type MasarSelfTestRequest = MasarSelfTestScopeRequest & {
+  questionCount: number;
+  skills: string[];
+  difficultyLevels: QuestionDifficulty[];
+};
+
+export type MasarBookQuestion = {
   id: string;
   category: LearningCategory;
+  difficulty: QuestionDifficulty;
   prompt: string;
+  stimulus?: string;
   choices: { id: string; label: string }[];
   correctIds: string[];
   multiple: boolean;
   explanation: string;
   skill: string;
-  difficulty: "سهل" | "متوسط" | "متقدم";
   unit: string;
+  figureUrl?: string;
+  figureAlt?: string;
 };
 
 export type MasarSelfTestResponse = {
-  questions: MasarGeneratedQuestion[];
+  questions: MasarBookQuestion[];
   category: LearningCategory;
-  model: string;
-  verifiedMaterialUsed: boolean;
+  requestedCount: number;
+  availableCount: number;
+  notice: string;
+};
+
+export type MasarSelfTestOptionsResponse = {
+  category: LearningCategory;
+  availableCount: number;
+  difficultyCounts: Record<QuestionDifficulty, number>;
+  skills: Array<{
+    name: string;
+    availableCount: number;
+    difficultyCounts: Record<QuestionDifficulty, number>;
+  }>;
   notice: string;
 };
 
@@ -225,48 +248,141 @@ function isChatResponse(value: unknown): value is MasarChatResponse {
   );
 }
 
-function isGeneratedQuestion(value: unknown): value is MasarGeneratedQuestion {
+function isBookQuestion(value: unknown): value is MasarBookQuestion {
+  if (!isRecord(value)) return false;
+  const choices = value.choices;
+  const correctIds = value.correctIds;
   if (
-    !isRecord(value) ||
-    !Array.isArray(value.choices) ||
-    !Array.isArray(value.correctIds)
-  )
+    !Array.isArray(choices) ||
+    !Array.isArray(correctIds) ||
+    ["source", "sourceName", "sourceReference", "sourcePage", "sourceSection", "publisher", "url"].some(
+      key => key in value
+    )
+  ) {
     return false;
+  }
+  const correctId = correctIds[0];
+  if (correctIds.length !== 1 || !isString(correctId)) return false;
+  const figureUrlIsSafe =
+    value.figureUrl === undefined ||
+    (isString(value.figureUrl) &&
+      /^\/assessment-figures\/[a-z0-9-]+\.png$/.test(value.figureUrl));
+  const figureAltIsValid =
+    value.figureUrl === undefined ||
+    (isString(value.figureAlt) && value.figureAlt.trim().length > 0);
   return (
     isString(value.id) &&
     (value.category === "jordan" ||
       value.category === "pisa" ||
       value.category === "international") &&
+    (value.difficulty === "medium" || value.difficulty === "advanced") &&
     isString(value.prompt) &&
-    value.choices.length === 4 &&
-    value.choices.every(
+    choices.length === 4 &&
+    choices.every(
       choice =>
         isRecord(choice) && isString(choice.id) && isString(choice.label)
     ) &&
-    value.correctIds.length >= 1 &&
-    value.correctIds.every(isString) &&
-    isBoolean(value.multiple) &&
+    correctIds.every(isString) &&
+    choices.some(choice => isRecord(choice) && choice.id === correctId) &&
+    value.multiple === false &&
     isString(value.explanation) &&
     isString(value.skill) &&
-    (value.difficulty === "سهل" ||
-      value.difficulty === "متوسط" ||
-      value.difficulty === "متقدم") &&
-    isString(value.unit)
+    isString(value.unit) &&
+    (value.stimulus === undefined || isString(value.stimulus)) &&
+    figureUrlIsSafe &&
+    figureAltIsValid
   );
 }
 
 function isSelfTestResponse(value: unknown): value is MasarSelfTestResponse {
+  if (
+    !isRecord(value) ||
+    ["model", "source", "sourceName", "sourceReference", "sourcePage", "sourceSection", "publisher", "url"].some(
+      key => key in value
+    )
+  )
+    return false;
   return (
-    isRecord(value) &&
     Array.isArray(value.questions) &&
-    value.questions.length === 5 &&
-    value.questions.every(isGeneratedQuestion) &&
+    value.questions.length <= 20 &&
+    value.questions.every(isBookQuestion) &&
     (value.category === "jordan" ||
       value.category === "pisa" ||
       value.category === "international") &&
-    isString(value.model) &&
-    isBoolean(value.verifiedMaterialUsed) &&
+    isNumber(value.requestedCount) &&
+    Number.isInteger(value.requestedCount) &&
+    value.requestedCount >= 1 &&
+    value.requestedCount <= 20 &&
+    isNumber(value.availableCount) &&
+    Number.isInteger(value.availableCount) &&
+    value.availableCount >= value.questions.length &&
+    value.questions.length <= value.requestedCount &&
+    value.questions.every(question => question.category === value.category) &&
     isString(value.notice)
+  );
+}
+
+function isDifficultyCounts(
+  value: unknown
+): value is Record<QuestionDifficulty, number> {
+  return (
+    isRecord(value) &&
+    ["medium", "advanced"].every(
+      level =>
+        isNumber(value[level]) &&
+        Number.isInteger(value[level]) &&
+        value[level] >= 0
+    )
+  );
+}
+
+function isSelfTestOptionsResponse(
+  value: unknown
+): value is MasarSelfTestOptionsResponse {
+  if (
+    !isRecord(value) ||
+    ["source", "sourceName", "sourceReference", "sourcePage", "sourceSection", "publisher", "url"].some(
+      key => key in value
+    ) ||
+    (value.category !== "jordan" &&
+      value.category !== "pisa" &&
+      value.category !== "international") ||
+    !isNumber(value.availableCount) ||
+    !Number.isInteger(value.availableCount) ||
+    value.availableCount < 0 ||
+    !isDifficultyCounts(value.difficultyCounts) ||
+    !Array.isArray(value.skills) ||
+    !isString(value.notice)
+  ) {
+    return false;
+  }
+  const names = new Set<string>();
+  return (
+    value.skills.every(skill => {
+      if (
+        !isRecord(skill) ||
+        ["source", "sourceName", "sourceReference", "sourcePage", "sourceSection", "publisher", "url"].some(
+          key => key in skill
+        ) ||
+        !isString(skill.name) ||
+        names.has(skill.name) ||
+        !isNumber(skill.availableCount) ||
+        !Number.isInteger(skill.availableCount) ||
+        skill.availableCount < 0 ||
+        !isDifficultyCounts(skill.difficultyCounts)
+      ) {
+        return false;
+      }
+      names.add(skill.name);
+      return (
+        skill.availableCount ===
+        skill.difficultyCounts.medium + skill.difficultyCounts.advanced
+      );
+    }) &&
+    value.availableCount ===
+      value.difficultyCounts.medium + value.difficultyCounts.advanced &&
+    value.skills.reduce((sum, skill) => sum + skill.availableCount, 0) ===
+      value.availableCount
   );
 }
 
@@ -374,7 +490,7 @@ export function sendMasarChat(payload: MasarChatRequest, signal?: AbortSignal) {
   );
 }
 
-export function generateMasarSelfTest(
+export function createMasarSelfTest(
   payload: MasarSelfTestRequest,
   signal?: AbortSignal
 ) {
@@ -387,6 +503,26 @@ export function generateMasarSelfTest(
       body: JSON.stringify(payload),
     },
     isSelfTestResponse
+  );
+}
+
+export function getMasarSelfTestOptions(
+  payload: MasarSelfTestScopeRequest,
+  signal?: AbortSignal
+) {
+  const query = new URLSearchParams({
+    category: payload.category,
+    grade: payload.grade,
+    academicYear: payload.academicYear,
+    editionYear: payload.editionYear,
+    editionNumber: payload.editionNumber,
+    semester: payload.semester,
+    unit: payload.unit,
+  });
+  return requestJson<MasarSelfTestOptionsResponse>(
+    `/api/masar/test-options?${query.toString()}`,
+    { method: "GET", signal },
+    isSelfTestOptionsResponse
   );
 }
 

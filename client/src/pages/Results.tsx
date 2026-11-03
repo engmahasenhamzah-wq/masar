@@ -59,8 +59,8 @@ export default function Results() {
           aside={
             <span className="tag is-sand">
               <CircleHelp size={14} />
-              {quiz.origin === "generated"
-                ? "تدريب مولّد غير رسمي"
+              {quiz.origin === "book"
+                ? "اختبار موثق من النطاق المحدد"
                 : quiz.origin === "teacher"
                   ? "تكليف"
                   : "عينة عامة غير منسوبة"}
@@ -224,6 +224,20 @@ export default function Results() {
                             </>
                           )}
                         </div>
+                        {item.question.stimulus && (
+                          <p className="review-question-stimulus">
+                            {item.question.stimulus}
+                          </p>
+                        )}
+                        {item.question.figureUrl && (
+                          <figure className="review-question-figure">
+                            <img
+                              src={item.question.figureUrl}
+                              alt={item.question.figureAlt ?? "شكل داعم للسؤال"}
+                              loading="lazy"
+                            />
+                          </figure>
+                        )}
                         <h3>{item.question.prompt}</h3>
                         <p
                           style={{ margin: ".15rem 0", color: "var(--muted)" }}

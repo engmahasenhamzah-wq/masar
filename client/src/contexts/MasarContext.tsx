@@ -7,6 +7,9 @@ import {
 
 export type TestQuestion = Omit<(typeof demoQuestions)[number], "category"> & {
   category: QuestionCategory;
+  stimulus?: string;
+  figureUrl?: string;
+  figureAlt?: string;
   sourceName?: string;
   sourceReference?: string;
   unit?: string;
@@ -35,7 +38,7 @@ export interface QuizSession {
   answers: Record<string, string[]>;
   secondsRemaining: number;
   reviewAllowed: boolean;
-  origin: "sample" | "teacher" | "generated";
+  origin: "sample" | "teacher" | "book";
   studyScope: StudyScope;
   startedAt: string | null;
 }
@@ -102,7 +105,7 @@ interface MasarContextValue {
     mode: "practice" | "timed",
     questions?: TestQuestion[],
     duration?: number,
-    origin?: "teacher" | "generated",
+    origin?: "teacher" | "book",
     studyScope?: StudyScope
   ) => void;
   chooseAnswer: (

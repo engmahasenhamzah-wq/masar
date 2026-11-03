@@ -12,7 +12,7 @@ import {
   DAILY_LIMIT,
 } from "./request-limits";
 import { createHash } from "node:crypto";
-import { generateSelfTest } from "./quiz-service";
+import { createSelfTest, createSelfTestOptions } from "./quiz-service";
 import { grade10ScopeIsValid } from "../../shared/grade10-units";
 import { scopeOptions } from "../../shared/study-scope";
 import {
@@ -95,34 +95,55 @@ const chatInput = z
     "الوحدة لا تتوافق مع الفصل المحدد."
   );
 
+const selfTestScopeFields = {
+  category: z.enum(["jordan", "pisa", "international"]),
+  grade: z
+    .string()
+    .max(2)
+    .default("10")
+    .refine(value => value === "" || /^(?:[1-9]|1[0-2])$/.test(value)),
+  academicYear: z
+    .string()
+    .max(9)
+    .default("")
+    .refine(value => value === "" || /^20\d{2}-20\d{2}$/.test(value)),
+  editionYear: z
+    .string()
+    .max(9)
+    .default("")
+    .refine(value => value === "" || /^20\d{2}(?:-20\d{2})?$/.test(value)),
+  editionNumber: z.enum(["all", "first", "second"]).default("all"),
+  semester: z.enum(["all", "1", "2"]).default("all"),
+  unit: z.string().trim().max(120).default(""),
+};
+
+const selfTestOptionsInput = z
+  .object(selfTestScopeFields)
+  .strict()
+  .refine(
+    value => value.grade !== "10" || grade10ScopeIsValid(value.unit, value.semester),
+    "الوحدة لا تتوافق مع الفصل المحدد."
+  );
+
 const selfTestInput = z
   .object({
-    category: z.enum(["jordan", "pisa", "international"]),
-    grade: z
-      .string()
+    ...selfTestScopeFields,
+    questionCount: z.number().int().min(1).max(20).default(20),
+    skills: z
+      .array(z.string().trim().min(1).max(120))
+      .max(20)
+      .default([])
+      .refine(values => new Set(values).size === values.length),
+    difficultyLevels: z
+      .array(z.enum(["medium", "advanced"]))
+      .min(1)
       .max(2)
-      .default("10")
-      .refine(value => value === "" || /^(?:[1-9]|1[0-2])$/.test(value)),
-    academicYear: z
-      .string()
-      .max(9)
-      .default("")
-      .refine(value => value === "" || /^20\d{2}-20\d{2}$/.test(value)),
-    editionYear: z
-      .string()
-      .max(9)
-      .default("")
-      .refine(value => value === "" || /^20\d{2}(?:-20\d{2})?$/.test(value)),
-    editionNumber: z.enum(["all", "first", "second"]).default("all"),
-    semester: z.enum(["all", "1", "2"]).default("all"),
-    unit: z.string().trim().max(120).default(""),
+      .default(["medium", "advanced"])
+      .refine(values => new Set(values).size === values.length),
   })
   .strict()
   .refine(
-    value =>
-      value.category !== "jordan" ||
-      value.grade !== "10" ||
-      grade10ScopeIsValid(value.unit, value.semester),
+    value => value.grade !== "10" || grade10ScopeIsValid(value.unit, value.semester),
     "الوحدة لا تتوافق مع الفصل المحدد."
   );
 
@@ -179,6 +200,26 @@ masarRouter.get("/study-options", async (req, res) => {
       .status(503)
       .json({ error: "خيارات الدراسة غير متاحة الآن؛ لم نخمن طبعات بديلة." });
   }
+});
+
+masarRouter.get("/test-options", (req, res) => {
+  const parsed = selfTestOptionsInput.safeParse({
+    category: req.query.category,
+    grade: req.query.grade,
+    academicYear: req.query.academicYear,
+    editionYear: req.query.editionYear,
+    editionNumber: req.query.editionNumber,
+    semester: req.query.semester,
+    unit: req.query.unit,
+  });
+  if (!parsed.success) {
+    res.status(400).json({
+      error: "تحقق من مسار التدريب والصف والفصل والطبعة والوحدة المختارة.",
+      code: "INVALID_TEST_OPTIONS",
+    });
+    return;
+  }
+  res.json(createSelfTestOptions(parsed.data));
 });
 
 masarRouter.get("/sources", async (req, res) => {
@@ -286,24 +327,17 @@ masarRouter.post("/test", async (req, res) => {
     return;
   }
   try {
-    await consumeDailyAllowance();
-    const result = await generateSelfTest(parsed.data);
+    const result = createSelfTest(parsed.data);
     res.json(result);
   } catch (value) {
     const error = value as Error & { statusCode?: number };
     const statusCode = error.statusCode ?? 502;
-    const safeMessage =
-      error.message?.startsWith("لا توجد مقتطفات") ||
-      error.message?.startsWith("اختاري وحدة") ||
-      error.message?.startsWith("الوحدة المحددة") ||
-      error.message?.startsWith("اكتملت حصة") ||
-      error.message?.startsWith("نموذج مسار")
-        ? error.message
-        : "تعذر إنشاء اختبار متحقق الآن؛ لم تُعرض أسئلة بديلة غير مسندة.";
+    const safeMessage = error.message?.startsWith("عدد الأسئلة")
+      ? error.message
+      : "تعذر تحميل الأسئلة المطابقة؛ لم تُنشأ أسئلة أو خيارات بديلة.";
     res.status(statusCode).json({
       error: safeMessage,
-      code:
-        statusCode === 409 ? "NO_MATCHING_MATERIAL" : "TEST_GENERATION_FAILED",
+      code: statusCode === 400 ? "INVALID_INPUT" : "TEST_SELECTION_FAILED",
     });
   } finally {
     release();
