@@ -50,7 +50,8 @@ const tracks: Array<{
   {
     id: "pisa",
     title: "تدريب على التفكير بأسلوب PISA",
-    detail: "لا تظهر أسئلة إلا إذا وُسمت صراحةً PISA في المادة المعتمدة.",
+    detail:
+      "تمارين مولّدة للوحدتين الأولى والثانية، مستندة إلى المادة المعتمدة وليست أسئلة رسمية من PISA.",
     Icon: Lightbulb,
   },
   {
@@ -75,7 +76,7 @@ type PreparedTest = {
 
 const difficultyLabels: Record<QuestionDifficulty, string> = {
   medium: "متوسط",
-  advanced: "متقدم",
+  advanced: "مرتفع جدًا",
 };
 
 function scopeKey(
@@ -103,6 +104,7 @@ function mapBookQuestion(question: MasarBookQuestion): TestQuestion {
   return {
     id: question.id,
     category: question.category,
+    practiceStatus: question.practiceStatus,
     difficulty: difficultyLabels[question.difficulty],
     prompt: question.prompt,
     stimulus: question.stimulus,
@@ -300,7 +302,6 @@ export default function Training() {
     useState<MasarSelfTestOptionsResponse | null>(null);
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [difficultyLevels, setDifficultyLevels] = useState<QuestionDifficulty[]>([
-    "medium",
     "advanced",
   ]);
   const [optionsLoading, setOptionsLoading] = useState(false);
@@ -348,7 +349,7 @@ export default function Training() {
       setOptionsLoading(false);
       setOptionsError("");
       setSelectedSkills([]);
-      setDifficultyLevels(["medium", "advanced"]);
+      setDifficultyLevels(["advanced"]);
       return;
     }
     const controller = new AbortController();
@@ -372,11 +373,8 @@ export default function Training() {
         if (controller.signal.aborted) return;
         setTestOptions(options);
         setSelectedSkills(options.skills.map(skill => skill.name));
-        const availableLevels = (["medium", "advanced"] as const).filter(
-          level => options.difficultyCounts[level] > 0
-        );
         setDifficultyLevels(
-          availableLevels.length ? [...availableLevels] : ["medium", "advanced"]
+          options.difficultyCounts.advanced > 0 ? ["advanced"] : []
         );
       })
       .catch(requestError => {
@@ -671,8 +669,9 @@ export default function Training() {
                 <div>
                   <h3 id="selftest-focus-title">اختاري المهارات والمستوى</h3>
                   <p>
-                    لا يُنشأ سؤال جديد؛ تُعرض المهارات الموجودة في أسئلة الوحدة
-                    المطبوعة فقط.
+                    {category === "pisa"
+                      ? "تعرض المهارات الموجودة في التمارين المولّدة للوحدتين الأولى والثانية فقط."
+                      : "لا يُنشأ سؤال جديد؛ تُعرض المهارات الموجودة في أسئلة الوحدة المطبوعة فقط."}
                   </p>
                 </div>
                 {optionsLoading && (
@@ -823,9 +822,10 @@ export default function Training() {
                           </p>
                         )}
                       <p className="selftest-difficulty-note" id="selftest-focus-note">
-                        وصف «متوسط/متقدم» تقدير تدريبي بحسب خطوات الحل، وليس
-                        تصنيفًا رسميًا مطبوعًا في الكتاب؛ أما نصوص الأسئلة
-                        والخيارات فتبقى كما وردت.
+                        يبدأ الاختيار بأعلى مستوى متاح «مرتفع جدًا». هذا تقدير
+                        تدريبي وليس تصنيفًا رسميًا. {category === "pisa"
+                          ? "مسائل هذا المسار وخياراتها مولّدة للتدريب وليست أسئلة رسمية من PISA، ولا تتوفر إلا للوحدتين الأولى والثانية."
+                          : "إذا لم تتوفر أسئلة بهذا المستوى، اختاري «متوسط» يدويًا؛ وتبقى نصوص الأسئلة والخيارات كما وردت في الكتاب."}
                       </p>
                       {(testOptions?.skills.length ?? 0) > 0 &&
                         selectedSkills.length === 0 && (
@@ -861,17 +861,17 @@ export default function Training() {
                   aria-describedby="selftest-question-count-help"
                 />
                 <small id="selftest-question-count-help">
-                  اختاري من ١ إلى ٢٠. إذا كان عدد الأسئلة المطبوعة المطابقة أقل،
-                  سيظهر العدد المتاح دون توليد بدائل.
+                  {category === "pisa"
+                    ? "اختاري من ١ إلى ٢٠. سيظهر عدد التمارين المولّدة المتاحة للوحدة والمهارة المختارتين فقط، دون استكمال من مسار آخر."
+                    : "اختاري من ١ إلى ٢٠. إذا كان عدد الأسئلة المطبوعة المطابقة أقل، سيظهر العدد المتاح دون توليد بدائل."}
                 </small>
               </label>
 
               <div className="selftest-action-row">
                 <p>
-                  <CircleHelp size={16} /> يطابق البنك الصف والفصل وسنة الطبعة
-                  ورقمها والوحدة. لا يحدد الكتاب عامًا دراسيًا مستقلًا؛ لذلك لا
-                  ننسب إليه عامًا غير موثق. نستخدم نصوص الخيارات المطبوعة فقط،
-                  ولا نؤلف بدائل أو نخلط الوحدات.
+                  <CircleHelp size={16} /> {category === "pisa"
+                    ? "هذا مسار تدريب مولّد مستند إلى المادة المعتمدة للوحدتين الأولى والثانية، وليس أسئلة PISA رسمية. لا يظهر محتوى من الوحدات الأخرى ولا تُكشف بيانات ملف المصدر."
+                    : "يطابق البنك الصف والفصل وسنة الطبعة ورقمها والوحدة. لا يحدد الكتاب عامًا دراسيًا مستقلًا؛ لذلك لا ننسب إليه عامًا غير موثق. نستخدم نصوص الخيارات المطبوعة فقط، ولا نؤلف بدائل أو نخلط الوحدات."}
                 </p>
                 <button
                   type="button"
@@ -900,7 +900,9 @@ export default function Training() {
                     </>
                   ) : (
                     <>
-                      <ShieldCheck size={17} /> جهّزي الاختبار الموثق
+                      <ShieldCheck size={17} /> {category === "pisa"
+                        ? "جهّزي التدريب المولّد"
+                        : "جهّزي الاختبار الموثق"}
                     </>
                   )}
                 </button>
@@ -937,7 +939,9 @@ export default function Training() {
                     <small>
                       {generated.questions.length
                         ? `تم تجهيز ${formatArabicNumber(generated.questions.length)} من ${formatArabicNumber(generated.availableCount)} سؤالًا مطابقًا (المطلوب ${formatArabicNumber(generated.requestedCount)}).`
-                        : `لا يتوفر سؤال اختيار من متعدد موثق لمسار ${tracks.find(track => track.id === generated.category)?.title ?? "المسار المختار"} في هذا النطاق.`}
+                        : generated.category === "pisa"
+                          ? "لا توجد مسائل تدريبية مولّدة مطابقة لهذا النطاق."
+                          : `لا يتوفر سؤال اختيار من متعدد موثق لمسار ${tracks.find(track => track.id === generated.category)?.title ?? "المسار المختار"} في هذا النطاق.`}
                     </small>
                     <small>{generated.notice}</small>
                     {generated.skills.length > 0 && (

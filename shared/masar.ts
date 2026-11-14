@@ -45,6 +45,7 @@ export interface BookPracticeQuestion {
   id: string;
   category: LearningCategory;
   difficulty: QuestionDifficulty;
+  practiceStatus?: "generated-not-official";
   prompt: string;
   stimulus?: string;
   choices: { id: string; label: string }[];

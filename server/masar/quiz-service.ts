@@ -9,7 +9,7 @@ import {
   selectBookQuestions,
 } from "./question-bank";
 
-/** Deterministic book-bank selection; never generates or supplements items. */
+/** Selects only scope-matched printed items or explicitly tagged practice items. */
 export function createSelfTest(input: SelfTestInput): SelfTestReply {
   return selectBookQuestions(input);
 }

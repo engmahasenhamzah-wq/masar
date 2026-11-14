@@ -105,6 +105,7 @@ export type MasarBookQuestion = {
   id: string;
   category: LearningCategory;
   difficulty: QuestionDifficulty;
+  practiceStatus?: "generated-not-official";
   prompt: string;
   stimulus?: string;
   choices: { id: string; label: string }[];
@@ -248,6 +249,41 @@ function isChatResponse(value: unknown): value is MasarChatResponse {
   );
 }
 
+const privateSourceEvidenceFields = [
+  "source",
+  "sourceName",
+  "sourceReference",
+  "sourcePage",
+  "sourceSection",
+  "sourceQuestionNumber",
+  "sourceDocumentId",
+  "sourceFile",
+  "sourceGuidePage",
+  "sourceKind",
+  "sourceTitle",
+  "sourceId",
+  "sourceUrl",
+  "sourceMetadata",
+  "sourceLink",
+  "sourceUri",
+  "sourceEvidence",
+  "citation",
+  "citations",
+  "evidence",
+  "references",
+  "sources",
+  "solutionGuide",
+  "fileName",
+  "documentId",
+  "pdfPage",
+  "publisher",
+  "url",
+] as const;
+
+function hasPrivateSourceEvidence(value: object): boolean {
+  return privateSourceEvidenceFields.some(key => key in value);
+}
+
 function isBookQuestion(value: unknown): value is MasarBookQuestion {
   if (!isRecord(value)) return false;
   const choices = value.choices;
@@ -255,9 +291,7 @@ function isBookQuestion(value: unknown): value is MasarBookQuestion {
   if (
     !Array.isArray(choices) ||
     !Array.isArray(correctIds) ||
-    ["source", "sourceName", "sourceReference", "sourcePage", "sourceSection", "publisher", "url"].some(
-      key => key in value
-    )
+    hasPrivateSourceEvidence(value)
   ) {
     return false;
   }
@@ -275,6 +309,10 @@ function isBookQuestion(value: unknown): value is MasarBookQuestion {
     (value.category === "jordan" ||
       value.category === "pisa" ||
       value.category === "international") &&
+    (value.practiceStatus === undefined ||
+      value.practiceStatus === "generated-not-official") &&
+    (value.category !== "pisa" ||
+      value.practiceStatus === "generated-not-official") &&
     (value.difficulty === "medium" || value.difficulty === "advanced") &&
     isString(value.prompt) &&
     choices.length === 4 &&
@@ -297,9 +335,8 @@ function isBookQuestion(value: unknown): value is MasarBookQuestion {
 function isSelfTestResponse(value: unknown): value is MasarSelfTestResponse {
   if (
     !isRecord(value) ||
-    ["model", "source", "sourceName", "sourceReference", "sourcePage", "sourceSection", "publisher", "url"].some(
-      key => key in value
-    )
+    "model" in value ||
+    hasPrivateSourceEvidence(value)
   )
     return false;
   return (
@@ -341,9 +378,7 @@ function isSelfTestOptionsResponse(
 ): value is MasarSelfTestOptionsResponse {
   if (
     !isRecord(value) ||
-    ["source", "sourceName", "sourceReference", "sourcePage", "sourceSection", "publisher", "url"].some(
-      key => key in value
-    ) ||
+    hasPrivateSourceEvidence(value) ||
     (value.category !== "jordan" &&
       value.category !== "pisa" &&
       value.category !== "international") ||
@@ -361,9 +396,7 @@ function isSelfTestOptionsResponse(
     value.skills.every(skill => {
       if (
         !isRecord(skill) ||
-        ["source", "sourceName", "sourceReference", "sourcePage", "sourceSection", "publisher", "url"].some(
-          key => key in skill
-        ) ||
+        hasPrivateSourceEvidence(skill) ||
         !isString(skill.name) ||
         names.has(skill.name) ||
         !isNumber(skill.availableCount) ||

@@ -138,7 +138,7 @@ const selfTestInput = z
       .array(z.enum(["medium", "advanced"]))
       .min(1)
       .max(2)
-      .default(["medium", "advanced"])
+      .default(["advanced"])
       .refine(values => new Set(values).size === values.length),
   })
   .strict()

@@ -7,6 +7,7 @@ import {
 
 export type TestQuestion = Omit<(typeof demoQuestions)[number], "category"> & {
   category: QuestionCategory;
+  practiceStatus?: "generated-not-official";
   stimulus?: string;
   figureUrl?: string;
   figureAlt?: string;

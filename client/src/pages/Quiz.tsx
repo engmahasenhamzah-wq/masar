@@ -59,6 +59,11 @@ export default function Quiz() {
   }, [quiz.finished, navigate]);
 
   const current = activeQuestions[quiz.currentIndex];
+  const isGeneratedPisa =
+    quiz.origin === "book" &&
+    activeQuestions.some(
+      question => question.practiceStatus === "generated-not-official"
+    );
   const selected = current ? (quiz.answers[current.id] ?? []) : [];
   const start = (mode: "practice" | "timed") => startQuiz(mode);
   const submit = () => {
@@ -71,16 +76,20 @@ export default function Quiz() {
       <div className="page-container">
         <PageHeading
           eyebrow={
-            quiz.origin === "book"
-              ? "اختبار ذاتي من النطاق المعتمد"
+            isGeneratedPisa
+              ? "تدريب بأسلوب PISA · مولّد وغير رسمي"
+              : quiz.origin === "book"
+                ? "اختبار ذاتي من النطاق المعتمد"
               : quiz.origin === "teacher"
                 ? "تكليف"
                 : "اختبار تجريبي عام"
           }
           title="تدرّب على طريقتك"
           description={
-            quiz.origin === "book"
-              ? "أسئلة الاختيار وخياراتها مطبوعة كما هي في المادة المعتمدة للنطاق الذي اخترته. راجع النتيجة بعد الإنهاء؛ ولا تظهر تفاصيل المرجع هنا."
+            isGeneratedPisa
+              ? "هذه تمارين مولّدة مستندة إلى المادة المعتمدة للوحدتين الأولى والثانية؛ ليست أسئلة رسمية من PISA. لا تظهر تفاصيل مرجع المادة هنا."
+              : quiz.origin === "book"
+                ? "أسئلة الاختيار وخياراتها مطبوعة كما هي في المادة المعتمدة للنطاق الذي اخترته. راجع النتيجة بعد الإنهاء؛ ولا تظهر تفاصيل المرجع هنا."
               : quiz.origin === "teacher"
                 ? "هذا تكليف للمعاينة؛ النتيجة لا تُرسل ولا تُحفظ في حساب طالب."
                 : "هذه عينة رياضية أصلية من تصميم مسار للمعاينة فقط، ولا تمثل سؤالًا منسوبًا إلى أي منهج أو اختبار دولي."
@@ -166,8 +175,10 @@ export default function Quiz() {
             >
               <div className="learning-meta">
                 <span className="tag is-sand">
-                  {quiz.origin === "book"
-                    ? "اختيار مطبوع موثق"
+                  {current.practiceStatus === "generated-not-official"
+                    ? "تدريب مولّد — ليس سؤالًا رسميًا من PISA"
+                    : quiz.origin === "book"
+                      ? "اختيار مطبوع موثق"
                     : quiz.origin === "teacher"
                       ? "سؤال تكليف"
                       : "سؤال عام للمعاينة"}

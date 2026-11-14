@@ -24,6 +24,16 @@ function semesterLabel(value: string) {
 
 export default function Results() {
   const { quiz, activeQuestions, startQuiz } = useMasar();
+  const isGeneratedPisa =
+    quiz.origin === "book" &&
+    activeQuestions.some(
+      question => question.practiceStatus === "generated-not-official"
+    );
+  const generatedPisaQuestionIds = new Set(
+    activeQuestions
+      .filter(question => question.practiceStatus === "generated-not-official")
+      .map(question => question.id)
+  );
   const [, navigate] = useLocation();
   const report = useMemo(
     () =>
@@ -55,12 +65,18 @@ export default function Results() {
         <PageHeading
           eyebrow="مراجعة التعلّم"
           title="نتيجة المحاولة"
-          description="تقرير فوري للمحاولة الحالية فقط. لا تُحفظ الإجابات أو تُضاف إلى سجل طالب في هذا النموذج."
+          description={
+            isGeneratedPisa
+              ? "تقرير فوري لتمارين مولّدة مستندة إلى المادة المعتمدة للوحدتين الأولى والثانية؛ ليست أسئلة رسمية من PISA. لا تُحفظ الإجابات في هذا النموذج."
+              : "تقرير فوري للمحاولة الحالية فقط. لا تُحفظ الإجابات أو تُضاف إلى سجل طالب في هذا النموذج."
+          }
           aside={
             <span className="tag is-sand">
               <CircleHelp size={14} />
-              {quiz.origin === "book"
-                ? "اختبار موثق من النطاق المحدد"
+              {isGeneratedPisa
+                ? "تدريب مولّد — ليس اختبار PISA رسميًا"
+                : quiz.origin === "book"
+                  ? "اختبار موثق من النطاق المحدد"
                 : quiz.origin === "teacher"
                   ? "تكليف"
                   : "عينة عامة غير منسوبة"}
@@ -99,7 +115,9 @@ export default function Results() {
                     fontFamily: "Cairo, sans-serif",
                   }}
                 >
-                  نتيجتك في هذه العينة
+                  {isGeneratedPisa
+                    ? "نتيجتك في التدريب المولّد"
+                    : "نتيجتك في هذه العينة"}
                 </h2>
                 <p style={{ margin: 0, color: "var(--muted)" }}>
                   أجبت عن {formatArabicNumber(report.answeredCount)} من{" "}
@@ -224,6 +242,11 @@ export default function Results() {
                             </>
                           )}
                         </div>
+                        {generatedPisaQuestionIds.has(item.question.id) && (
+                          <span className="tag is-sand">
+                            تدريب مولّد — ليس سؤالًا رسميًا من PISA
+                          </span>
+                        )}
                         {item.question.stimulus && (
                           <p className="review-question-stimulus">
                             {item.question.stimulus}
