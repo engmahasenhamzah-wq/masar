@@ -1,9 +1,10 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import {
   BookOpen,
   Bot,
   ChevronLeft,
+  Cloud,
   Home,
   Menu,
   Moon,
@@ -12,6 +13,8 @@ import {
   X,
 } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useMasar } from "@/contexts/MasarContext";
+import { sendMasarChat } from "@/lib/assistant-api";
 import MiniAssistant from "@/components/masar/MiniAssistant";
 import "@/styles/mini-assistant.css";
 
@@ -39,7 +42,22 @@ function Brand() {
   return (
     <Link href="/" className="brand" aria-label="مسار — الصفحة الرئيسية">
       <span className="brand-mark" aria-hidden="true">
-        <img src="/masar-logo.svg" alt="" width="40" height="40" />
+        <svg viewBox="0 0 42 42" fill="none" aria-hidden="true">
+          <path
+            d="M11 30.5c4.8-8.7 11.5-14.4 21-18"
+            stroke="currentColor"
+            strokeWidth="3.4"
+            strokeLinecap="round"
+          />
+          <path
+            d="m26 11.5 6.9.1-.3 7"
+            stroke="currentColor"
+            strokeWidth="3.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <circle cx="11" cy="31" r="3" fill="currentColor" />
+        </svg>
       </span>
       <span className="brand-word">مسار</span>
     </Link>
@@ -66,8 +84,52 @@ export function SiteFrame({
   active: NavKey;
 }) {
   const { theme, toggleTheme } = useTheme();
+  const { quiz, activeQuestions } = useMasar();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [hintText, setHintText] = useState("");
+  const [hintLoading, setHintLoading] = useState(false);
+  const lastHintClick = useRef(0);
   const [pathname] = useLocation();
+  const currentQuestion = activeQuestions[quiz.currentIndex];
+  const hintAvailable = pathname === "/quiz" && quiz.started && !quiz.finished && Boolean(currentQuestion);
+  const requestHint = async () => {
+    if (!currentQuestion || hintLoading) return;
+    setHintLoading(true);
+    setHintText("");
+    try {
+      const response = await sendMasarChat({
+        messages: [{
+          role: "user",
+          content: `أعطني تلميحًا قصيرًا واحدًا يساعدني على البدء دون كشف الحل أو الإجابة. السؤال: ${currentQuestion.prompt}${currentQuestion.stimulus ? `\nالمعطيات: ${currentQuestion.stimulus}` : ""}`,
+        }],
+        grade: quiz.studyScope.grade,
+        academicYear: quiz.studyScope.academicYear,
+        editionYear: quiz.studyScope.editionYear,
+        editionNumber: quiz.studyScope.editionNumber,
+        semester: quiz.studyScope.semester,
+        unit: quiz.studyScope.unit,
+        mode: "hint",
+        search: false,
+      });
+      setHintText(response.reply);
+    } catch {
+      setHintText("تعذر تحميل التلميح الآن. تابعي الحل بنفسك أو حاولي مجددًا.");
+    } finally {
+      setHintLoading(false);
+    }
+  };
+  const handleHintClick = () => {
+    const now = Date.now();
+    if (now - lastHintClick.current <= 600) {
+      lastHintClick.current = 0;
+      void requestHint();
+      return;
+    }
+    lastHintClick.current = now;
+    window.setTimeout(() => {
+      if (Date.now() - lastHintClick.current > 600) lastHintClick.current = 0;
+    }, 650);
+  };
   const currentActive: NavKey | undefined =
     pathname === "/"
       ? "home"
@@ -136,6 +198,25 @@ export function SiteFrame({
               {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
               <span>{theme === "dark" ? "نهاري" : "ليلي"}</span>
             </button>
+            {hintAvailable && (
+              <div className="header-hint-wrap">
+                <button
+                  className="header-hint-button"
+                  type="button"
+                  onClick={handleHintClick}
+                  disabled={hintLoading}
+                  aria-label="انقري مرتين سريعًا للحصول على تلميح للسؤال الحالي"
+                  title="انقري مرتين سريعًا لطلب تلميح"
+                >
+                  <Cloud size={19} aria-hidden="true" />
+                </button>
+                {hintText && (
+                  <div className="header-hint-cloud" role="status" aria-live="polite">
+                    {hintText}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </header>

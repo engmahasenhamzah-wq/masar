@@ -11,6 +11,7 @@
     { "path": "/teacher", "title": "لوحة المعلم" },
     { "path": "/admin", "title": "إدارة الموقع" },
     { "path": "/digital-skills", "title": "المهارات الرقمية" },
-    { "path": "/digital-skills/:view", "title": "أقسام المهارات الرقمية" }
+    { "path": "/digital-skills/:view", "title": "أقسام المهارات الرقمية" },
+    { "path": "/404", "title": "صفحة غير موجودة" }
   ]
 }

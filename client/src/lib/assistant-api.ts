@@ -106,12 +106,16 @@ export type MasarBookQuestion = {
   category: LearningCategory;
   difficulty: QuestionDifficulty;
   practiceStatus?: "generated-not-official";
+  responseType?: "single_choice" | "numeric" | "short_text" | "constructed_response";
   prompt: string;
   stimulus?: string;
   choices: { id: string; label: string }[];
   correctIds: string[];
   multiple: boolean;
   explanation: string;
+  modelAnswer?: string;
+  numericAnswers?: number[];
+  acceptedAnswers?: string[];
   skill: string;
   unit: string;
   figureUrl?: string;
@@ -288,6 +292,7 @@ function isBookQuestion(value: unknown): value is MasarBookQuestion {
   if (!isRecord(value)) return false;
   const choices = value.choices;
   const correctIds = value.correctIds;
+  const responseType = value.responseType ?? "single_choice";
   if (
     !Array.isArray(choices) ||
     !Array.isArray(correctIds) ||
@@ -295,8 +300,15 @@ function isBookQuestion(value: unknown): value is MasarBookQuestion {
   ) {
     return false;
   }
+  const isOpen = responseType !== "single_choice";
   const correctId = correctIds[0];
-  if (correctIds.length !== 1 || !isString(correctId)) return false;
+  if (
+    !["single_choice", "numeric", "short_text", "constructed_response"].includes(String(responseType)) ||
+    (responseType === "single_choice" && (correctIds.length !== 1 || !isString(correctId))) ||
+    (isOpen && (choices.length !== 0 || correctIds.length !== 0)) ||
+    (responseType === "numeric" && (!Array.isArray(value.numericAnswers) || value.numericAnswers.length === 0 || !value.numericAnswers.every(isNumber))) ||
+    (responseType === "short_text" && (!Array.isArray(value.acceptedAnswers) || value.acceptedAnswers.length === 0 || !value.acceptedAnswers.every(isString)))
+  ) return false;
   const figureUrlIsSafe =
     value.figureUrl === undefined ||
     (isString(value.figureUrl) &&
@@ -315,15 +327,18 @@ function isBookQuestion(value: unknown): value is MasarBookQuestion {
       value.practiceStatus === "generated-not-official") &&
     (value.difficulty === "medium" || value.difficulty === "advanced") &&
     isString(value.prompt) &&
-    choices.length === 4 &&
+    (isOpen || choices.length === 4) &&
     choices.every(
       choice =>
         isRecord(choice) && isString(choice.id) && isString(choice.label)
     ) &&
     correctIds.every(isString) &&
-    choices.some(choice => isRecord(choice) && choice.id === correctId) &&
+    (isOpen || choices.some(choice => isRecord(choice) && choice.id === correctId)) &&
     value.multiple === false &&
     isString(value.explanation) &&
+    (value.modelAnswer === undefined || isString(value.modelAnswer)) &&
+    (value.numericAnswers === undefined || (Array.isArray(value.numericAnswers) && value.numericAnswers.every(isNumber))) &&
+    (value.acceptedAnswers === undefined || (Array.isArray(value.acceptedAnswers) && value.acceptedAnswers.every(isString))) &&
     isString(value.skill) &&
     isString(value.unit) &&
     (value.stimulus === undefined || isString(value.stimulus)) &&

@@ -117,3 +117,107 @@ describe("deterministic quiz report", () => {
     expect(JSON.stringify(report)).not.toContain("الإجابة الصحيحة");
   });
 });
+
+describe("open-answer grading and self-review", () => {
+  const openQuestions: TestQuestion[] = [
+    {
+      id: "open-numeric",
+      category: "jordan",
+      responseType: "numeric",
+      prompt: "أوجد الجذور.",
+      choices: [],
+      correctIds: [],
+      multiple: false,
+      numericAnswers: [-3, 0, 3],
+      explanation: "حلل المعادلة ثم ساوِ كل عامل بالصفر.",
+      modelAnswer: "الجذور −3، 0، 3.",
+      skill: "الجذور",
+    },
+    {
+      id: "open-text",
+      category: "jordan",
+      responseType: "short_text",
+      prompt: "أدخل الكلمة والعدد.",
+      choices: [],
+      correctIds: [],
+      multiple: false,
+      acceptedAnswers: ["كِتاب 2026"],
+      explanation: "إجابة قصيرة.",
+      skill: "الكتابة",
+    },
+    {
+      id: "open-constructed",
+      category: "jordan",
+      responseType: "constructed_response",
+      prompt: "حل وفسر.",
+      choices: [],
+      correctIds: [],
+      multiple: false,
+      modelAnswer: "نموذج حل موثق.",
+      explanation: "خطوات الحل.",
+      skill: "الاستدلال",
+    },
+  ];
+
+  it("normalizes Arabic numerals and diacritics while keeping constructed work out of automatic scoring", () => {
+    const report = buildQuizReport(openQuestions, {
+      "open-numeric": ["٠، −٣، ٣"],
+      "open-text": ["كتاب   ٢٠٢٦"],
+      "open-constructed": ["أكتب خطوات الحل كاملة"],
+    });
+    expect(report).toMatchObject({
+      total: 2,
+      correctCount: 2,
+      incorrectCount: 0,
+      percentage: 100,
+      subjectiveCount: 1,
+      subjectiveAnsweredCount: 1,
+    });
+    expect(report.items.map(item => item.diagnosis)).toEqual([
+      "correct",
+      "correct",
+      "self_review",
+    ]);
+    expect(report.skills.some(skill => skill.name === "الاستدلال")).toBe(false);
+    expect(report.items[2]?.review?.modelAnswer).toBe("نموذج حل موثق.");
+    expect(report.items[2]?.review?.assistantPrompt).toContain("أكتب خطوات الحل كاملة");
+  });
+
+  it("accepts a compact plus-minus root set and marks a constructed-only score as not applicable", () => {
+    const numeric = buildQuizReport([openQuestions[0]!], {
+      "open-numeric": ["٠، ±٣"],
+    });
+    expect(numeric.items[0]?.diagnosis).toBe("correct");
+
+    const constructedOnly = buildQuizReport([openQuestions[2]!], {
+      "open-constructed": ["أكتب خطوات الحل كاملة"],
+    });
+    expect(constructedOnly).toMatchObject({
+      total: 0,
+      percentage: null,
+      subjectiveCount: 1,
+      subjectiveAnsweredCount: 1,
+    });
+  });
+
+  it("scores an incorrect numeric/text response only against auto-gradable items", () => {
+    const report = buildQuizReport(openQuestions, {
+      "open-numeric": ["٠٫٦٤٥"],
+      "open-text": ["غير صحيح"],
+      "open-constructed": [],
+    });
+    expect(report).toMatchObject({
+      total: 2,
+      correctCount: 0,
+      incorrectCount: 2,
+      unansweredCount: 0,
+      percentage: 0,
+      subjectiveCount: 1,
+      subjectiveAnsweredCount: 0,
+    });
+    expect(report.items[0]?.review?.modelAnswer).toBe("الجذور −3، 0، 3.");
+    const hidden = buildQuizReport(openQuestions, {}, { reviewAllowed: false });
+    expect(hidden.items).toEqual([]);
+    expect(hidden.subjectiveCount).toBe(1);
+  });
+});

@@ -130,11 +130,15 @@ export default function Home() {
             </div>
             <div
               className="identity-details"
-              style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}
+              style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}
             >
               <div className="identity-item">
                 <span>إعداد الطالبة</span>
                 <strong>{siteInfo.studentName}</strong>
+              </div>
+              <div className="identity-item">
+                <span>المعلمة</span>
+                <strong>{siteInfo.teacherName}</strong>
               </div>
               <div className="identity-item">
                 <span>المدرسة</span>

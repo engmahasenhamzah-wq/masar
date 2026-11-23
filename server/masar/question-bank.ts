@@ -2,12 +2,13 @@ import type {
   BookPracticeQuestion,
   LearningCategory,
   QuestionDifficulty,
+  QuestionResponseType,
   SelfTestInput,
   SelfTestOptionsInput,
   SelfTestOptionsReply,
   SelfTestReply,
 } from "../../shared/masar";
-import { generatedPisaPracticeBank } from "./pisa-practice-bank";
+import { verifiedOpenQuestions } from "./verified-open-question-bank";
 
 const SOURCE_DOCUMENT_ID = "g10-student-book-sem1-edition2-2026-1447";
 const SOURCE_FILE = "كتابالطالبلمادةالرياضياتالصفالعاشرالفصلالأول.pdf";
@@ -60,7 +61,7 @@ type SolutionGuideEvidence = {
 type InternalBookQuestion = BookPracticeQuestion & {
   grade: "10";
   /** The book identifies an edition, but does not identify a school year. */
-  academicYear: null;
+  academicYear: null | "2026-2027";
   editionYear: "2026";
   editionNumber: "second";
   semester: "1";
@@ -602,24 +603,49 @@ const bookQuestionBank: InternalBookQuestion[] = [
   ),
 ];
 
-const generatedPisaQuestionBank: InternalBookQuestion[] =
-  generatedPisaPracticeBank.map(({ sourceGuidePage, ...question }) => ({
+const ingestedOpenQuestionBank: InternalBookQuestion[] = verifiedOpenQuestions.map(
+  question => ({
     ...sourceDefaults,
-    ...question,
-    solutionGuide: {
-      documentId: SOLUTIONS_DOCUMENT_ID,
-      fileName: SOLUTIONS_SOURCE_FILE,
-      pdfPage: sourceGuidePage,
-      academicYear: SOLUTIONS_ACADEMIC_YEAR,
+    academicYear: null,
+    id: question.id,
+    category: question.category,
+    difficulty: question.difficulty,
+    responseType: question.responseType as QuestionResponseType,
+    prompt: question.prompt,
+    ...(question.stimulus ? { stimulus: question.stimulus } : {}),
+    choices: [],
+    correctIds: [],
+    multiple: false,
+    explanation: question.explanation,
+    modelAnswer: question.modelAnswer ?? undefined,
+    numericAnswers: [...question.numericAnswers],
+    acceptedAnswers: [...question.acceptedAnswers],
+    skill: question.skill,
+    unit: question.unit,
+    source: {
+      documentId: SOURCE_DOCUMENT_ID,
+      fileName: SOURCE_FILE,
+      edition: SOURCE_EDITION,
+      printedPage: question.printedPage,
+      section: question.sourceSection as SourceSection,
+      questionNumber: Number(question.id.match(/q(\d+)$/)?.[1] ?? 0),
     },
-  }));
-const completeQuestionBank = [...bookQuestionBank, ...generatedPisaQuestionBank];
+  })
+);
+const completeQuestionBank = [...bookQuestionBank, ...ingestedOpenQuestionBank];
+if (
+  new Set(completeQuestionBank.map(question => question.id)).size !==
+  completeQuestionBank.length
+) {
+  throw new Error("Question bank contains duplicate question IDs");
+}
 
 function toStudentQuestion(question: InternalBookQuestion): BookPracticeQuestion {
   return {
     id: question.id,
     category: question.category,
     difficulty: question.difficulty,
+    ...(question.responseType ? { responseType: question.responseType } : {}),
     ...(question.practiceStatus
       ? { practiceStatus: question.practiceStatus }
       : {}),
@@ -629,6 +655,13 @@ function toStudentQuestion(question: InternalBookQuestion): BookPracticeQuestion
     correctIds: [...question.correctIds],
     multiple: question.multiple,
     explanation: question.explanation,
+    ...(question.modelAnswer ? { modelAnswer: question.modelAnswer } : {}),
+    ...(question.numericAnswers?.length
+      ? { numericAnswers: [...question.numericAnswers] }
+      : {}),
+    ...(question.acceptedAnswers?.length
+      ? { acceptedAnswers: [...question.acceptedAnswers] }
+      : {}),
     skill: question.skill,
     unit: question.unit,
     ...(question.figureUrl ? { figureUrl: question.figureUrl } : {}),
@@ -642,8 +675,6 @@ const VERIFIED_GRADE10_UNITS = new Set([
   "حساب المثلثات",
   "تطبيقات المثلثات",
 ]);
-const PISA_TRAINING_UNITS = new Set(["المعادلات", "الدائرة"]);
-
 function scopeMatches(input: SelfTestOptionsInput): boolean {
   return (
     input.grade === "10" &&
@@ -656,12 +687,13 @@ function scopeMatches(input: SelfTestOptionsInput): boolean {
 
 function questionsInScope(input: SelfTestOptionsInput): InternalBookQuestion[] {
   if (!scopeMatches(input)) return [];
-  if (input.category === "pisa" && !PISA_TRAINING_UNITS.has(input.unit)) return [];
+  if (input.category === "pisa") return [];
   return completeQuestionBank.filter(
     question =>
       question.category === input.category &&
       question.unit === input.unit &&
       (!input.academicYear ||
+        question.academicYear === input.academicYear ||
         question.solutionGuide?.academicYear === input.academicYear)
   );
 }
@@ -698,9 +730,7 @@ export function getBookQuestionOptions(
     difficultyCounts: overallCounts,
     skills: Array.from(skillCounts, ([name, counts]) => ({ name, ...counts })),
     notice: candidates.length
-      ? input.category === "pisa"
-        ? "المهارات والمستويات مستخرجة من تمارين مولّدة مستندة إلى مفاهيم دليل الحلول للوحدة المختارة؛ هذه ليست أسئلة PISA رسمية."
-        : "المهارات والمستويات المعروضة مستخرجة من أسئلة الاختيار المطبوعة في النطاق المحدد فقط."
+      ? "المهارات والمستويات مستخرجة من الأسئلة الموثقة في النطاق المحدد فقط، وتشمل الأسئلة المفتوحة."
       : emptyNotice(input, scopeMatches(input)),
   };
 }
@@ -713,24 +743,15 @@ function emptyNotice(input: SelfTestOptionsInput, hasMatchingScope: boolean): st
     return "المحتوى الموثق المتاح للصف العاشر في هذه النسخة يخص الفصل الأول فقط؛ اختاري الفصل الأول.";
   }
   if (input.category === "pisa") {
-    if (!hasMatchingScope) {
-      return `لا توجد مسائل تدريبية مولّدة تطابق الصف${academicYearLabel} والفصل والطبعة والوحدة المحددة.`;
-    }
-    if (!PISA_TRAINING_UNITS.has(input.unit)) {
-      return "التدريب المولّد بأسلوب PISA متاح في هذه النسخة للوحدتين الأولى «المعادلات» والثانية «الدائرة» فقط؛ لا توجد أسئلة لهذه الوحدة.";
-    }
-    if (input.academicYear && input.academicYear !== SOLUTIONS_ACADEMIC_YEAR) {
-      return `لا توجد مسائل تدريبية مرتبطة بالعام الدراسي ${input.academicYear}؛ المادة المتاحة موثقة لعام ${SOLUTIONS_ACADEMIC_YEAR}.`;
-    }
-    return "لا توجد مسائل تدريبية مولّدة تطابق هذا النطاق. مسائل هذا المسار تدريبية وليست أسئلة PISA رسمية.";
+    return "مسائل قسم «أتدرب وأحل المسائل» لم تُفهرس بعد؛ لا نعرض مسائل مولّدة من دليل الحلول على أنها تدريب PISA، ولا نخلطها بالاختبارات الدولية أو مهارات التفكير العليا.";
   }
   if (!hasMatchingScope) {
     return `لا توجد أسئلة مطبوعة تطابق الصف${academicYearLabel} والفصل وسنة الطبعة ورقمها والوحدة المحددة. لم نستخدم مادة من نطاق آخر.`;
   }
   if (input.category === "international") {
-    return `لا توجد أسئلة اختيار من متعدد مطبوعة في قسم التدريب على الاختبارات الدولية لهذه الوحدة${academicYearLabel}؛ لم تُحوّل الأسئلة المفتوحة إلى خيارات.`;
+    return `لا توجد أسئلة موثقة في قسم «تدريب على الاختبارات الدولية» لهذه الوحدة${academicYearLabel}. لم نخلط الأقسام أو نحوّل سؤالًا مفتوحًا إلى خيارات.`;
   }
-  return `لا توجد أسئلة اختيار من متعدد مطبوعة تطابق النطاق المحدد${academicYearLabel}. لم نُنشئ أسئلة أو خيارات بديلة.`;
+  return `لا توجد أسئلة موثقة تطابق النطاق المحدد${academicYearLabel}. لم نُنشئ أسئلة أو خيارات بديلة.`;
 }
 
 function shuffleCopy<T>(items: readonly T[], random: () => number): T[] {
@@ -781,7 +802,9 @@ export function selectBookQuestions(
       const studentQuestion = toStudentQuestion(question);
       return {
         ...studentQuestion,
-        choices: shuffleCopy(studentQuestion.choices, random),
+        choices: studentQuestion.choices.length
+          ? shuffleCopy(studentQuestion.choices, random)
+          : [],
       };
     });
 
@@ -791,13 +814,11 @@ export function selectBookQuestions(
   } else if (candidates.length === 0) {
     notice =
       input.category === "pisa"
-        ? "لا توجد تمارين مولّدة تطابق المهارات ومستوى الصعوبة المحددين في هذه الوحدة؛ هذه التمارين ليست أسئلة PISA رسمية."
-        : "لا توجد أسئلة مطبوعة تطابق المهارات ومستوى الصعوبة المحددين في هذه الوحدة.";
+        ? emptyNotice(input, hasMatchingScope)
+        : "لا توجد أسئلة موثقة تطابق المهارات ومستوى الصعوبة المحددين في هذه الوحدة.";
   } else if (questions.length < input.questionCount) {
     notice =
-      input.category === "pisa"
-        ? `المتاح ${questions.length} من ${input.questionCount} سؤالًا مطلوبًا لهذا النطاق. هذه تمارين مولّدة وليست أسئلة PISA رسمية، ولم نكمل العدد من وحدة أو مسار آخر.`
-        : `المتاح ${questions.length} من ${input.questionCount} سؤالًا مطلوبًا لهذا النطاق. لم نكمل العدد من وحدة أو مسار أو مصدر آخر.`;
+      `المتاح ${questions.length} من ${input.questionCount} سؤالًا مطلوبًا لهذا النطاق. لم نكمل العدد من وحدة أو مسار أو مصدر آخر.`;
   } else {
     notice = `تم تجهيز ${questions.length} سؤالًا من النطاق المحدد فقط.`;
   }
@@ -819,8 +840,7 @@ export function getBookQuestionEvidence() {
     category: question.category,
     provenance: question.practiceStatus ?? "printed-source",
     printedPage: question.source?.printedPage ?? null,
-    sourceSection:
-      question.source?.section ?? "تدريب مولّد غير رسمي مستند إلى دليل الحلول",
+    sourceSection: question.source?.section ?? null,
     sourceQuestionNumber: question.source?.questionNumber ?? null,
     sourceDocumentId:
       question.source?.documentId ?? question.solutionGuide?.documentId ?? null,

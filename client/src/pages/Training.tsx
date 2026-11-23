@@ -44,21 +44,19 @@ const tracks: Array<{
   {
     id: "jordan",
     title: "المنهاج الأردني",
-    detail: "اختيارات مطبوعة من اختبار نهاية الوحدة المحددة فقط.",
+    detail: "الأسئلة المتحققة من اختبار نهاية الوحدة المحددة، بما فيها المفتوحة.",
     Icon: GraduationCap,
   },
   {
     id: "pisa",
     title: "تدريب على التفكير بأسلوب PISA",
-    detail:
-      "تمارين مولّدة للوحدتين الأولى والثانية، مستندة إلى المادة المعتمدة وليست أسئلة رسمية من PISA.",
+    detail: "مسائل قسم «أتدرب وأحل المسائل» لم تُفهرس بعد؛ لا نعرض أسئلة مولّدة بدلًا منها.",
     Icon: Lightbulb,
   },
   {
     id: "international",
     title: "الاختبارات الدولية",
-    detail:
-      "اختيارات مطبوعة من قسم «تدريب على الاختبارات الدولية» في الوحدة المحددة فقط.",
+    detail: "أسئلة قسم «تدريب على الاختبارات الدولية» في الوحدة المحددة فقط، دون خلط الأقسام.",
     Icon: Sparkles,
   },
 ];
@@ -106,12 +104,16 @@ function mapBookQuestion(question: MasarBookQuestion): TestQuestion {
     category: question.category,
     practiceStatus: question.practiceStatus,
     difficulty: difficultyLabels[question.difficulty],
+    responseType: question.responseType,
     prompt: question.prompt,
     stimulus: question.stimulus,
     choices: question.choices,
     correctIds: question.correctIds,
     multiple: question.multiple,
     explanation: question.explanation,
+    modelAnswer: question.modelAnswer,
+    numericAnswers: question.numericAnswers,
+    acceptedAnswers: question.acceptedAnswers,
     skill: question.skill,
     unit: question.unit,
     figureUrl: question.figureUrl,
@@ -126,7 +128,7 @@ function TrainingAttemptReport({
   report: QuizReport;
   hasAttempt: boolean;
 }) {
-  if (!hasAttempt || !report.total) {
+  if (!hasAttempt || (!report.total && !report.subjectiveCount)) {
     return (
       <div className="empty-state">
         <ClipboardCheck size={28} />
@@ -136,7 +138,7 @@ function TrainingAttemptReport({
     );
   }
 
-  const mistakes = report.items.filter(item => !item.correct);
+  const mistakes = report.items.filter(item => !item.correct && !item.subjective);
   return (
     <section
       className="training-report-shell"
@@ -160,22 +162,29 @@ function TrainingAttemptReport({
       <div className="training-report-metrics" aria-label="ملخص التقرير">
         <div className="training-report-metric">
           <span>النسبة الصحيحة</span>
-          <strong>{formatArabicNumber(report.percentage)}٪</strong>
+          <strong>{report.percentage === null ? "—" : `${formatArabicNumber(report.percentage)}٪`}</strong>
         </div>
         <div className="training-report-metric">
           <span>إجابات صحيحة</span>
           <strong>
-            {formatArabicNumber(report.correctCount)} /{" "}
-            {formatArabicNumber(report.total)}
+            {report.total > 0
+              ? `${formatArabicNumber(report.correctCount)} / ${formatArabicNumber(report.total)}`
+              : "—"}
           </strong>
         </div>
         <div className="training-report-metric">
           <span>إجابات خاطئة</span>
-          <strong>{formatArabicNumber(report.incorrectCount)}</strong>
+          <strong>{report.total > 0 ? formatArabicNumber(report.incorrectCount) : "—"}</strong>
         </div>
         <div className="training-report-metric">
           <span>غير مُجابة</span>
-          <strong>{formatArabicNumber(report.unansweredCount)}</strong>
+          <strong>{report.total > 0 ? formatArabicNumber(report.unansweredCount) : "—"}</strong>
+        </div>
+        <div className="training-report-metric">
+          <span>مراجعة ذاتية (خارج الدرجة)</span>
+          <strong>
+            {formatArabicNumber(report.subjectiveAnsweredCount)} / {formatArabicNumber(report.subjectiveCount)}
+          </strong>
         </div>
       </div>
 
@@ -670,8 +679,8 @@ export default function Training() {
                   <h3 id="selftest-focus-title">اختاري المهارات والمستوى</h3>
                   <p>
                     {category === "pisa"
-                      ? "تعرض المهارات الموجودة في التمارين المولّدة للوحدتين الأولى والثانية فقط."
-                      : "لا يُنشأ سؤال جديد؛ تُعرض المهارات الموجودة في أسئلة الوحدة المطبوعة فقط."}
+                      ? "مسائل قسم «أتدرب وأحل المسائل» لم تُفهرس بعد؛ لا توجد مسائل PISA متاحة في هذه النسخة."
+                      : "تُعرض المهارات المسجلة في الأسئلة المتحققة لهذه الوحدة، بما فيها الأسئلة المفتوحة."}
                   </p>
                 </div>
                 {optionsLoading && (
@@ -824,8 +833,8 @@ export default function Training() {
                       <p className="selftest-difficulty-note" id="selftest-focus-note">
                         يبدأ الاختيار بأعلى مستوى متاح «مرتفع جدًا». هذا تقدير
                         تدريبي وليس تصنيفًا رسميًا. {category === "pisa"
-                          ? "مسائل هذا المسار وخياراتها مولّدة للتدريب وليست أسئلة رسمية من PISA، ولا تتوفر إلا للوحدتين الأولى والثانية."
-                          : "إذا لم تتوفر أسئلة بهذا المستوى، اختاري «متوسط» يدويًا؛ وتبقى نصوص الأسئلة والخيارات كما وردت في الكتاب."}
+                          ? "لا توجد مسائل متاحة قبل فهرسة قسم «أتدرب وأحل المسائل»."
+                          : "إذا لم تتوفر أسئلة بهذا المستوى، اختاري «متوسط» يدويًا؛ وتظهر الأسئلة المفتوحة بصيغتها دون إنشاء مشتتات."}
                       </p>
                       {(testOptions?.skills.length ?? 0) > 0 &&
                         selectedSkills.length === 0 && (
@@ -862,16 +871,16 @@ export default function Training() {
                 />
                 <small id="selftest-question-count-help">
                   {category === "pisa"
-                    ? "اختاري من ١ إلى ٢٠. سيظهر عدد التمارين المولّدة المتاحة للوحدة والمهارة المختارتين فقط، دون استكمال من مسار آخر."
-                    : "اختاري من ١ إلى ٢٠. إذا كان عدد الأسئلة المطبوعة المطابقة أقل، سيظهر العدد المتاح دون توليد بدائل."}
+                    ? "اختاري من ١ إلى ٢٠. لا تتوفر مسائل PISA حتى فهرسة قسم «أتدرب وأحل المسائل»."
+                    : "اختاري من ١ إلى ٢٠. سيظهر عدد الأسئلة المتحققة المطابقة، دون توليد بدائل أو خلط الأقسام."}
                 </small>
               </label>
 
               <div className="selftest-action-row">
                 <p>
                   <CircleHelp size={16} /> {category === "pisa"
-                    ? "هذا مسار تدريب مولّد مستند إلى المادة المعتمدة للوحدتين الأولى والثانية، وليس أسئلة PISA رسمية. لا يظهر محتوى من الوحدات الأخرى ولا تُكشف بيانات ملف المصدر."
-                    : "يطابق البنك الصف والفصل وسنة الطبعة ورقمها والوحدة. لا يحدد الكتاب عامًا دراسيًا مستقلًا؛ لذلك لا ننسب إليه عامًا غير موثق. نستخدم نصوص الخيارات المطبوعة فقط، ولا نؤلف بدائل أو نخلط الوحدات."}
+                    ? "مسائل قسم «أتدرب وأحل المسائل» لم تُفهرس بعد؛ لا نعرض مسائل مولّدة من دليل الحلول على أنها تدريب PISA ولا نخلط أقسام الكتاب."
+                    : "يطابق البنك الصف والفصل وسنة الطبعة ورقمها والوحدة والقسم الأصلي؛ تشمل الأسئلة العددية والنصية والإنشائية ولا نضيف مشتتات."}
                 </p>
                 <button
                   type="button"
@@ -901,7 +910,7 @@ export default function Training() {
                   ) : (
                     <>
                       <ShieldCheck size={17} /> {category === "pisa"
-                        ? "جهّزي التدريب المولّد"
+                        ? "مسائل PISA غير مفهرسة"
                         : "جهّزي الاختبار الموثق"}
                     </>
                   )}
@@ -940,8 +949,8 @@ export default function Training() {
                       {generated.questions.length
                         ? `تم تجهيز ${formatArabicNumber(generated.questions.length)} من ${formatArabicNumber(generated.availableCount)} سؤالًا مطابقًا (المطلوب ${formatArabicNumber(generated.requestedCount)}).`
                         : generated.category === "pisa"
-                          ? "لا توجد مسائل تدريبية مولّدة مطابقة لهذا النطاق."
-                          : `لا يتوفر سؤال اختيار من متعدد موثق لمسار ${tracks.find(track => track.id === generated.category)?.title ?? "المسار المختار"} في هذا النطاق.`}
+                          ? "مسائل قسم «أتدرب وأحل المسائل» لم تُفهرس بعد."
+                          : `لا يتوفر سؤال موثق لمسار ${tracks.find(track => track.id === generated.category)?.title ?? "المسار المختار"} في هذا النطاق.`}
                     </small>
                     <small>{generated.notice}</small>
                     {generated.skills.length > 0 && (

@@ -24,16 +24,6 @@ function semesterLabel(value: string) {
 
 export default function Results() {
   const { quiz, activeQuestions, startQuiz } = useMasar();
-  const isGeneratedPisa =
-    quiz.origin === "book" &&
-    activeQuestions.some(
-      question => question.practiceStatus === "generated-not-official"
-    );
-  const generatedPisaQuestionIds = new Set(
-    activeQuestions
-      .filter(question => question.practiceStatus === "generated-not-official")
-      .map(question => question.id)
-  );
   const [, navigate] = useLocation();
   const report = useMemo(
     () =>
@@ -65,18 +55,12 @@ export default function Results() {
         <PageHeading
           eyebrow="مراجعة التعلّم"
           title="نتيجة المحاولة"
-          description={
-            isGeneratedPisa
-              ? "تقرير فوري لتمارين مولّدة مستندة إلى المادة المعتمدة للوحدتين الأولى والثانية؛ ليست أسئلة رسمية من PISA. لا تُحفظ الإجابات في هذا النموذج."
-              : "تقرير فوري للمحاولة الحالية فقط. لا تُحفظ الإجابات أو تُضاف إلى سجل طالب في هذا النموذج."
-          }
+          description="تقرير فوري للمحاولة الحالية فقط. لا تُحفظ الإجابات أو تُضاف إلى سجل طالب في هذا النموذج."
           aside={
             <span className="tag is-sand">
               <CircleHelp size={14} />
-              {isGeneratedPisa
-                ? "تدريب مولّد — ليس اختبار PISA رسميًا"
-                : quiz.origin === "book"
-                  ? "اختبار موثق من النطاق المحدد"
+              {quiz.origin === "book"
+                ? "اختبار موثق من النطاق المحدد"
                 : quiz.origin === "teacher"
                   ? "تكليف"
                   : "عينة عامة غير منسوبة"}
@@ -100,14 +84,17 @@ export default function Results() {
           <>
             <section className="result-summary" aria-label="ملخص الدرجة">
               <div className="result-score">
-                {formatArabicNumber(report.percentage)}٪<span>نسبة صحيحة</span>
+                {report.percentage === null ? "—" : `${formatArabicNumber(report.percentage)}٪`}
+                <span>{report.percentage === null ? "لا توجد درجة آلية" : "نسبة صحيحة"}</span>
               </div>
               <div>
                 <span className="tag is-olive">
                   <Award size={14} />
-                  {report.percentage === 100
-                    ? "أحسنت، إجاباتك كلها صحيحة"
-                    : "خطوة جديدة نحو الإتقان"}
+                  {report.percentage === null
+                    ? "مراجعة ذاتية دون درجة آلية"
+                    : report.percentage === 100
+                      ? "أحسنت، إجاباتك كلها صحيحة"
+                      : "خطوة جديدة نحو الإتقان"}
                 </span>
                 <h2
                   style={{
@@ -115,17 +102,18 @@ export default function Results() {
                     fontFamily: "Cairo, sans-serif",
                   }}
                 >
-                  {isGeneratedPisa
-                    ? "نتيجتك في التدريب المولّد"
-                    : "نتيجتك في هذه العينة"}
+                  نتيجتك في هذه العينة
                 </h2>
                 <p style={{ margin: 0, color: "var(--muted)" }}>
-                  أجبت عن {formatArabicNumber(report.answeredCount)} من{" "}
-                  {formatArabicNumber(report.total)} أسئلة:{" "}
-                  {formatArabicNumber(report.correctCount)} صحيحة،{" "}
-                  {formatArabicNumber(report.incorrectCount)} خاطئة، و{" "}
-                  {formatArabicNumber(report.unansweredCount)} غير مُجابة.
+                  {report.total > 0
+                    ? <>أجبت عن {formatArabicNumber(report.answeredCount)} من {formatArabicNumber(report.total)} أسئلة: {formatArabicNumber(report.correctCount)} صحيحة، {formatArabicNumber(report.incorrectCount)} خاطئة، و{formatArabicNumber(report.unansweredCount)} غير مُجابة.</>
+                    : "لا توجد أسئلة قابلة للتصحيح آليًا في هذه المحاولة؛ تُراجع الإجابات الإنشائية ذاتيًا."}
                 </p>
+                {report.subjectiveCount > 0 && (
+                  <p style={{ margin: ".35rem 0 0", color: "var(--muted)" }}>
+                    أسئلة المراجعة الذاتية: {formatArabicNumber(report.subjectiveAnsweredCount)} من {formatArabicNumber(report.subjectiveCount)} أُجيب عنها؛ لا تدخل في مقام الدرجة الآلية.
+                  </p>
+                )}
                 <p style={{ margin: ".45rem 0 0", color: "var(--muted)" }}>
                   اللقطة: الصف {quiz.studyScope.grade} ·{" "}
                   {semesterLabel(quiz.studyScope.semester)} ·{" "}
@@ -177,7 +165,9 @@ export default function Results() {
                     <CheckCircle2 size={18} />
                     <p>
                       <strong>نقاط القوة في هذه المحاولة:</strong>{" "}
-                      {strongSkills.length
+                      {!report.skills.length
+                        ? "لا توجد مهارات قابلة للقياس آليًا في هذه العينة. قارني إجاباتك الإنشائية بنماذجها."
+                        : strongSkills.length
                         ? strongSkills.join("، ")
                         : "لم تُسجل إجابة صحيحة بعد. راجعي الخطوات وجرّبي من جديد."}
                     </p>
@@ -186,7 +176,9 @@ export default function Results() {
                     <Lightbulb size={18} />
                     <p>
                       <strong>مهارات تحتاج إلى مراجعة:</strong>{" "}
-                      {missedSkills.length
+                      {!report.skills.length
+                        ? "لا توجد مهارات قابلة للقياس آليًا في هذه العينة."
+                        : missedSkills.length
                         ? missedSkills.join("، ")
                         : "أجبت عن جميع مهارات هذه العينة بشكل صحيح."}
                     </p>
@@ -227,12 +219,14 @@ export default function Results() {
                     return (
                       <article
                         key={item.question.id}
-                        className={`review-item${item.correct ? " is-correct" : " is-incorrect"}`}
+                        className={`review-item${item.subjective ? "" : item.correct ? " is-correct" : " is-incorrect"}`}
                       >
                         <div
-                          className={`answer-status ${item.correct ? "good" : "bad"}`}
+                          className={`answer-status ${item.subjective || item.correct ? "good" : "bad"}`}
                         >
-                          {item.correct ? (
+                          {item.subjective ? (
+                            <><CircleHelp size={17} /> مراجعة ذاتية — لا تُحتسب خطأً</>
+                          ) : item.correct ? (
                             <>
                               <CheckCircle2 size={17} /> إجابة صحيحة
                             </>
@@ -242,11 +236,6 @@ export default function Results() {
                             </>
                           )}
                         </div>
-                        {generatedPisaQuestionIds.has(item.question.id) && (
-                          <span className="tag is-sand">
-                            تدريب مولّد — ليس سؤالًا رسميًا من PISA
-                          </span>
-                        )}
                         {item.question.stimulus && (
                           <p className="review-question-stimulus">
                             {item.question.stimulus}
@@ -262,20 +251,19 @@ export default function Results() {
                           </figure>
                         )}
                         <h3>{item.question.prompt}</h3>
-                        <p
-                          style={{ margin: ".15rem 0", color: "var(--muted)" }}
-                        >
+                        <p style={{ margin: ".15rem 0", color: "var(--muted)", whiteSpace: "pre-wrap" }}>
                           <strong>إجابتك:</strong>{" "}
-                          {review.selectedLabels.length
-                            ? review.selectedLabels.join("، ")
-                            : "لم تُجب"}
+                          {review.userAnswer || (review.selectedLabels.length ? review.selectedLabels.join("، ") : "لم تُجب")}
                         </p>
-                        <p
-                          style={{ margin: ".15rem 0", color: "var(--muted)" }}
-                        >
-                          <strong>الإجابة الصحيحة:</strong>{" "}
-                          {review.correctLabels.join("، ")}
-                        </p>
+                        {item.subjective || item.question.responseType === "numeric" || item.question.responseType === "short_text" ? (
+                          <p style={{ margin: ".15rem 0", color: "var(--muted)" }}>
+                            <strong>نموذج الإجابة:</strong> {review.modelAnswer ?? "لا يتوفر نموذج إجابة موثق."}
+                          </p>
+                        ) : (
+                          <p style={{ margin: ".15rem 0", color: "var(--muted)" }}>
+                            <strong>الإجابة الصحيحة:</strong> {review.correctLabels.join("، ")}
+                          </p>
+                        )}
                         <div
                           className="inline-notice"
                           style={{ marginTop: ".65rem" }}
@@ -306,8 +294,8 @@ export default function Results() {
               <div className="inline-notice" style={{ marginTop: "1.2rem" }}>
                 <CircleHelp size={18} />
                 <p>
-                  مراجعة الإجابات والخيارات والشرح غير متاحة لهذه المحاولة؛ تظهر
-                  النسبة العامة وتقرير المهارات دون تسريب الإجابات.
+                  مراجعة الإجابات والنماذج والشرح غير متاحة لهذه المحاولة؛ تظهر
+                  الدرجة الآلية وعدد أسئلة المراجعة الذاتية دون كشف الإجابات.
                 </p>
               </div>
             )}

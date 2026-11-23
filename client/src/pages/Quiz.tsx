@@ -59,11 +59,6 @@ export default function Quiz() {
   }, [quiz.finished, navigate]);
 
   const current = activeQuestions[quiz.currentIndex];
-  const isGeneratedPisa =
-    quiz.origin === "book" &&
-    activeQuestions.some(
-      question => question.practiceStatus === "generated-not-official"
-    );
   const selected = current ? (quiz.answers[current.id] ?? []) : [];
   const start = (mode: "practice" | "timed") => startQuiz(mode);
   const submit = () => {
@@ -76,20 +71,16 @@ export default function Quiz() {
       <div className="page-container">
         <PageHeading
           eyebrow={
-            isGeneratedPisa
-              ? "تدريب بأسلوب PISA · مولّد وغير رسمي"
-              : quiz.origin === "book"
-                ? "اختبار ذاتي من النطاق المعتمد"
+            quiz.origin === "book"
+              ? "اختبار ذاتي من النطاق المعتمد"
               : quiz.origin === "teacher"
                 ? "تكليف"
                 : "اختبار تجريبي عام"
           }
           title="تدرّب على طريقتك"
           description={
-            isGeneratedPisa
-              ? "هذه تمارين مولّدة مستندة إلى المادة المعتمدة للوحدتين الأولى والثانية؛ ليست أسئلة رسمية من PISA. لا تظهر تفاصيل مرجع المادة هنا."
-              : quiz.origin === "book"
-                ? "أسئلة الاختيار وخياراتها مطبوعة كما هي في المادة المعتمدة للنطاق الذي اخترته. راجع النتيجة بعد الإنهاء؛ ولا تظهر تفاصيل المرجع هنا."
+            quiz.origin === "book"
+              ? "أسئلة متحققة من القسم المحدد، وقد تكون اختيارًا أو إجابة مفتوحة. راجع النتيجة بعد الإنهاء؛ ولا تظهر تفاصيل المرجع هنا."
               : quiz.origin === "teacher"
                 ? "هذا تكليف للمعاينة؛ النتيجة لا تُرسل ولا تُحفظ في حساب طالب."
                 : "هذه عينة رياضية أصلية من تصميم مسار للمعاينة فقط، ولا تمثل سؤالًا منسوبًا إلى أي منهج أو اختبار دولي."
@@ -175,10 +166,12 @@ export default function Quiz() {
             >
               <div className="learning-meta">
                 <span className="tag is-sand">
-                  {current.practiceStatus === "generated-not-official"
-                    ? "تدريب مولّد — ليس سؤالًا رسميًا من PISA"
-                    : quiz.origin === "book"
-                      ? "اختيار مطبوع موثق"
+                  {quiz.origin === "book"
+                      ? current.responseType === "constructed_response"
+                        ? "مراجعة ذاتية"
+                        : current.responseType === "numeric" || current.responseType === "short_text"
+                          ? "سؤال مفتوح موثق"
+                          : "سؤال موثق"
                     : quiz.origin === "teacher"
                       ? "سؤال تكليف"
                       : "سؤال عام للمعاينة"}
@@ -203,13 +196,12 @@ export default function Quiz() {
                 </figure>
               )}
               <h2 id="question-text">{current.prompt}</h2>
-              <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-                <legend className="form-help" style={{ marginBottom: ".7rem" }}>
-                  {current.multiple
-                    ? "اختر كل الإجابات الصحيحة."
-                    : "اختر إجابة واحدة."}
-                </legend>
-                <div className="choices-list">
+              {(current.responseType ?? "single_choice") === "single_choice" ? (
+                <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+                  <legend className="form-help" style={{ marginBottom: ".7rem" }}>
+                    {current.multiple ? "اختر كل الإجابات الصحيحة." : "اختر إجابة واحدة."}
+                  </legend>
+                  <div className="choices-list">
                   {current.choices.map(choice => {
                     const checked = selected.includes(choice.id);
                     return (
@@ -233,13 +225,35 @@ export default function Quiz() {
                       </label>
                     );
                   })}
-                </div>
-              </fieldset>
+                  </div>
+                </fieldset>
+              ) : (
+                <label className="form-field" htmlFor={`answer-${current.id}`}>
+                  <span>
+                    {current.responseType === "constructed_response"
+                      ? "اكتب حلّك وخطواتك (مراجعة ذاتية؛ لا تدخل الدرجة الآلية)."
+                      : current.responseType === "numeric"
+                        ? "اكتب الإجابة العددية؛ يمكن إدخال أكثر من قيمة مفصولة بفاصلة."
+                        : "اكتب إجابتك النصية."}
+                  </span>
+                  <textarea
+                    id={`answer-${current.id}`}
+                    rows={current.responseType === "constructed_response" ? 7 : 3}
+                    value={selected[0] ?? ""}
+                    onChange={event => chooseAnswer(current.id, event.target.value, false)}
+                    placeholder="اكتب إجابتك هنا…"
+                    dir="auto"
+                  />
+                </label>
+              )}
               <div className="quiz-hint">
-                {current.multiple
-                  ? "يمكنك تحديد أكثر من خيار."
-                  : "تُسجل إجابتك عند اختيارها."}{" "}
-                لا تُعرض صحة الإجابة قبل إنهاء الاختبار.
+                {current.responseType === "constructed_response"
+                  ? "هذه المسألة إنشائية للمراجعة الذاتية، ويمكنك مناقشة حلك مع مساعد مسار بعد الاختبار."
+                  : current.responseType === "numeric" || current.responseType === "short_text"
+                    ? "تُسجل إجابتك النصية محليًا في المحاولة. لا تُعرض صحة الإجابة قبل إنهاء الاختبار."
+                    : current.multiple
+                      ? "يمكنك تحديد أكثر من خيار. لا تُعرض صحة الإجابة قبل إنهاء الاختبار."
+                      : "تُسجل إجابتك عند اختيارها. لا تُعرض صحتها قبل إنهاء الاختبار."}
               </div>
               <div className="quiz-controls">
                 <button

@@ -41,17 +41,26 @@ export interface AssistantReply {
 }
 export type LearningCategory = "jordan" | "pisa" | "international";
 export type QuestionDifficulty = "medium" | "advanced";
+export type QuestionResponseType =
+  | "single_choice"
+  | "numeric"
+  | "short_text"
+  | "constructed_response";
 export interface BookPracticeQuestion {
   id: string;
   category: LearningCategory;
   difficulty: QuestionDifficulty;
   practiceStatus?: "generated-not-official";
+  responseType?: QuestionResponseType;
   prompt: string;
   stimulus?: string;
   choices: { id: string; label: string }[];
   correctIds: string[];
   multiple: boolean;
   explanation: string;
+  modelAnswer?: string;
+  numericAnswers?: number[];
+  acceptedAnswers?: string[];
   skill: string;
   unit: string;
   figureUrl?: string;

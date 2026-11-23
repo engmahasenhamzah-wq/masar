@@ -16,11 +16,16 @@ export type TestQuestion = Omit<(typeof demoQuestions)[number], "category"> & {
   unit?: string;
   lesson?: string;
   difficulty?: string;
+  responseType?: "single_choice" | "numeric" | "short_text" | "constructed_response";
+  modelAnswer?: string;
+  numericAnswers?: number[];
+  acceptedAnswers?: string[];
 };
 
 export interface SiteInfo {
   studentName: string;
   teacherName: string;
+  digitalSupervisorName: string;
   schoolName: string;
 }
 
@@ -148,6 +153,7 @@ interface MasarContextValue {
 const defaultSiteInfo: SiteInfo = {
   studentName: "ليلاس العيايدة",
   teacherName: "هند البرغوثي",
+  digitalSupervisorName: "عائشة المناصير",
   schoolName: "الرباحية الشمالية الثانوية المختلطة",
 };
 

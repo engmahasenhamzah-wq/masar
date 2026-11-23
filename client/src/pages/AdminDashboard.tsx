@@ -166,6 +166,26 @@ export default function AdminDashboard() {
                   }
                 />
               </div>
+              <div className="form-field">
+                <label htmlFor="teacher-name">المعلمة في الرئيسية</label>
+                <input
+                  id="teacher-name"
+                  value={formInfo.teacherName}
+                  onChange={event =>
+                    setFormInfo({ ...formInfo, teacherName: event.target.value })
+                  }
+                />
+              </div>
+              <div className="form-field">
+                <label htmlFor="digital-supervisor-name">مشرفة المهارات الرقمية</label>
+                <input
+                  id="digital-supervisor-name"
+                  value={formInfo.digitalSupervisorName}
+                  onChange={event =>
+                    setFormInfo({ ...formInfo, digitalSupervisorName: event.target.value })
+                  }
+                />
+              </div>
               <div className="form-field full">
                 <label htmlFor="school-name">المدرسة</label>
                 <input
@@ -185,8 +205,8 @@ export default function AdminDashboard() {
             <div className="inline-notice" style={{ marginTop: "1rem" }}>
               <CircleHelp size={18} />
               <p>
-                تظهر بيانات الطالبة والمدرسة في الرئيسية. لا توجد خانة أو حاجة
-                لاعتماد المحتوى على المعلمة؛ يتطلب حفظ التحديثات بين الجلسات
+                تظهر بيانات الطالبة والمدرسة والمعلمة في الرئيسية، واسم المشرفة
+                في تبويب المهارات الرقمية فقط. يتطلب حفظ التحديثات بين الجلسات
                 قاعدة بيانات وصلاحية مدير موقع موثقة.
               </p>
             </div>
