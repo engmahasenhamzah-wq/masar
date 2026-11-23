@@ -1,6 +1,7 @@
 import { listLLMModels } from "../_core/llm";
 import { ENV } from "../_core/env";
 import { retrievePassages } from "./catalog-store";
+import { retrieveDigitalSkillsPassages } from "./digital-skills-catalog";
 import { safeCitationUrl } from "./safe-web";
 import type { AssistantReply, AssistantSource } from "../../shared/masar";
 import { extractGeoGebraPlan } from "../../shared/geogebra";
@@ -178,6 +179,10 @@ export async function answerQuestion(
       "تعذّر قراءة فهرس المنهج؛ قد يستند الرد إلى البحث العام أو الشرح العام فقط."
     );
   }
+  retrieved = [
+    ...retrieveDigitalSkillsPassages(last, input.grade, input.unit),
+    ...retrieved,
+  ];
   const enableWeb = input.search && capabilities.webAvailable;
   if (input.search && !capabilities.webAvailable)
     warnings.push(
@@ -208,6 +213,7 @@ export async function answerQuestion(
     "عند استخدام المقتطفات اذكر [C1] وما يماثلها وعنوان الكتاب ورقم صفحة الاستخراج، ولا تخترع مصدرًا أو رقم صفحة.",
     "عند الاستناد إلى مقتطف ضع معرفًا داخليًا مثل [C1] فقط؛ لا تعرض اسم الكتاب أو الناشر أو الصفحة أو الرابط. لا تخترع مصدرًا."
   );
+  const systemWithDigitalLesson = `${safeUserFacingSystem}\nعند الاستناد إلى مقتطف من المهارات الرقمية، اذكر اسم الوحدة والدرس فقط، ولا تعرض اسم الملف أو رقم الصفحة أو رابط المصدر.`;
   const timeout = AbortSignal.timeout(80000);
   const response = await fetch(
     `${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/chat/completions`,
@@ -224,7 +230,7 @@ export async function answerQuestion(
         max_completion_tokens: 3200,
         ...(enableWeb ? { tools: [{ type: "web_search" }] } : {}),
         messages: [
-          { role: "system", content: safeUserFacingSystem },
+          { role: "system", content: systemWithDigitalLesson },
           ...input.messages.map(message => ({
             role: message.role,
             content: message.image

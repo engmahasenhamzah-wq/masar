@@ -9,6 +9,8 @@
     { "path": "/login", "title": "تسجيل الدخول" },
     { "path": "/feedback", "title": "الشكاوى والاقتراحات" },
     { "path": "/teacher", "title": "لوحة المعلم" },
-    { "path": "/admin", "title": "إدارة الموقع" }
+    { "path": "/admin", "title": "إدارة الموقع" },
+    { "path": "/digital-skills", "title": "المهارات الرقمية" },
+    { "path": "/digital-skills/:view", "title": "أقسام المهارات الرقمية" }
   ]
 }

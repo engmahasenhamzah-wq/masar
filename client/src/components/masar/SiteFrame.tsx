@@ -12,8 +12,10 @@ import {
   X,
 } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
+import MiniAssistant from "@/components/masar/MiniAssistant";
+import "@/styles/mini-assistant.css";
 
-type NavKey = "home" | "training" | "rooms" | "assistant";
+type NavKey = "home" | "training" | "rooms" | "assistant" | "digital-skills";
 
 const navItems: {
   key: NavKey;
@@ -29,6 +31,7 @@ const navItems: {
     Icon: BookOpen,
   },
   { key: "rooms", label: "غرف المنافسة", href: "/rooms", Icon: Swords },
+  { key: "digital-skills", label: "المهارات الرقمية", href: "/digital-skills", Icon: BookOpen },
   { key: "assistant", label: "مساعد مسار", href: "/assistant", Icon: Bot },
 ];
 
@@ -36,22 +39,7 @@ function Brand() {
   return (
     <Link href="/" className="brand" aria-label="مسار — الصفحة الرئيسية">
       <span className="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 42 42" fill="none">
-          <path
-            d="M11 30.5c4.8-8.7 11.5-14.4 21-18"
-            stroke="currentColor"
-            strokeWidth="3.4"
-            strokeLinecap="round"
-          />
-          <path
-            d="m26 11.5 6.9.1-.3 7"
-            stroke="currentColor"
-            strokeWidth="3.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <circle cx="11" cy="31" r="3" fill="currentColor" />
-        </svg>
+        <img src="/masar-logo.svg" alt="" width="40" height="40" />
       </span>
       <span className="brand-word">مسار</span>
     </Link>
@@ -63,8 +51,8 @@ export function PrototypeNotice() {
     <div className="prototype-notice" role="note">
       <span className="notice-dot" aria-hidden="true" />
       <span>
-        <strong>مسار · نسخة تطوير</strong> — المساعد متصل؛ الاختبارات المولّدة
-        لا تُحفظ، والحسابات والواجبات والنتائج تحتاج مصادقة وصلاحيات.
+        <strong>مسار · نسخة تطوير</strong> — أسئلة الصف العاشر المتاحة موثقة، ولا
+        تُحفظ نتائج المحاولة في حساب؛ الحسابات والواجبات تحتاج مصادقة وصلاحيات.
       </span>
     </div>
   );
@@ -89,6 +77,8 @@ export function SiteFrame({
           ? "rooms"
           : pathname === "/assistant"
             ? "assistant"
+            : pathname.startsWith("/digital-skills")
+              ? "digital-skills"
             : ["/teacher", "/admin", "/login", "/feedback"].includes(pathname)
               ? undefined
               : active;
@@ -131,6 +121,7 @@ export function SiteFrame({
             <Link href="/login" className="login-link">
               تسجيل الدخول <ChevronLeft size={15} aria-hidden="true" />
             </Link>
+            <MiniAssistant />
             <button
               className="theme-toggle"
               type="button"

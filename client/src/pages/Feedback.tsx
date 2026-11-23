@@ -142,6 +142,30 @@ export default function Feedback() {
               قابل للقراءة لكل إصدار. اختيار الوحدة يوجّه الاسترجاع؛ ولا يُنشئ
               محتوى غير موجود في المادة المفهرسة.
             </p>
+            {sourceReviewOpen && (
+              <article
+                className="book-question-source-note"
+                aria-label="بيانات مراجعة بنك الصف العاشر"
+              >
+                <div className="book-question-source-heading">
+                  <ShieldCheck size={20} aria-hidden="true" />
+                  <div>
+                    <h3>كتاب الطالب للرياضيات · الصف العاشر · الفصل الأول</h3>
+                    <p>نسخة مرفقة للمشروع · الطبعة الثانية 2026/1447</p>
+                  </div>
+                </div>
+                <p>
+                  <strong>التغطية:</strong> 20 سؤال اختيار من متعدد مطبوعًا، منها
+                  17 في اختبارات نهاية الوحد و3 في التدريب على الاختبارات الدولية.
+                  لم يظهر سؤال موسوم PISA في النسخة المدققة.
+                </p>
+                <p>
+                  <strong>مواضع التدقيق:</strong> الصفحات المطبوعة 31، 62–63،
+                  96–97، 130–132. البنود المفتوحة، والبند الملتبس أو الذي لا يملك
+                  خيارًا صحيحًا مطبوعًا، مستبعدة.
+                </p>
+              </article>
+            )}
             {sourceReviewOpen && <SourceLibrary reviewMode />}
           </div>
         </details>

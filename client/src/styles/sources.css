@@ -692,3 +692,44 @@
     text-align: start;
   }
 }
+
+
+.book-question-source-note {
+  display: grid;
+  gap: 0.65rem;
+  margin: 1rem 0 1.4rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--gold) 44%, var(--line));
+  border-radius: 1rem;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--gold-soft) 30%, var(--paper));
+}
+
+.book-question-source-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  color: var(--olive);
+}
+
+.book-question-source-heading svg {
+  flex: 0 0 auto;
+  margin-top: 0.2rem;
+  color: var(--gold);
+}
+
+.book-question-source-heading h3 {
+  margin: 0;
+  color: var(--text);
+  font: 800 1rem/1.6 "Cairo", "Tajawal", sans-serif;
+}
+
+.book-question-source-heading p,
+.book-question-source-note > p {
+  margin: 0;
+  line-height: 1.8;
+}
+
+.book-question-source-note strong {
+  color: var(--text);
+}

@@ -77,9 +77,15 @@
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  color: #fffdf6;
-  border-radius: 12px 12px 12px 4px;
-  background: var(--olive);
+  overflow: hidden;
+  border-radius: 12px;
+  background: transparent;
+}
+.assistant-brand-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .assistant-icon-button {
@@ -875,6 +881,26 @@
   gap: 0.5rem;
   color: var(--muted);
   font-size: 0.85rem;
+}
+.assistant-loading-mark {
+  flex: 0 0 auto;
+  animation: assistant-mark-breathe 1.6s ease-in-out infinite;
+}
+@keyframes assistant-mark-breathe {
+  0%,
+  100% {
+    transform: scale(0.94);
+    opacity: 0.78;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .assistant-loading-mark {
+    animation: none;
+  }
 }
 
 .assistant-spin {

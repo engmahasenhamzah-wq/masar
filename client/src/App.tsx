@@ -16,13 +16,20 @@ const Auth = lazy(() => import("@/pages/Auth"));
 const Feedback = lazy(() => import("@/pages/Feedback"));
 const TeacherDashboard = lazy(() => import("@/pages/TeacherDashboard"));
 const AdminDashboard = lazy(() => import("@/pages/AdminDashboard"));
+const DigitalSkills = lazy(() => import("@/pages/DigitalSkills"));
 
 function Router() {
   return (
     <Suspense
       fallback={
         <div className="app-loading" role="status" aria-live="polite">
-          جارٍ تحميل صفحة مسار…
+          <img src="/masar-logo.svg" alt="" width="72" height="72" />
+          <span>جارٍ تهيئة صفحة مسار…</span>
+          <span className="app-loading-dots" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
         </div>
       }
     >
@@ -37,6 +44,8 @@ function Router() {
         <Route path="/feedback" component={Feedback} />
         <Route path="/teacher" component={TeacherDashboard} />
         <Route path="/admin" component={AdminDashboard} />
+        <Route path="/digital-skills" component={DigitalSkills} />
+        <Route path="/digital-skills/:view" component={DigitalSkills} />
         <Route path="/404" component={NotFound} />
         <Route component={NotFound} />
       </Switch>

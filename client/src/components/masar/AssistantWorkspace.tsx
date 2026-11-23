@@ -536,7 +536,7 @@ export default function AssistantWorkspace() {
         </button>
         <div className="assistant-mobile-brand">
           <span className="assistant-brand-mark" aria-hidden="true">
-            <Sparkles size={17} />
+            <img src="/masar-logo.svg" alt="" width="36" height="36" />
           </span>
           <strong>مسار</strong>
         </div>
@@ -566,7 +566,7 @@ export default function AssistantWorkspace() {
         <div className="assistant-sidebar-top">
           <div className="assistant-sidebar-brand">
             <span className="assistant-brand-mark" aria-hidden="true">
-              <Sparkles size={18} />
+              <img src="/masar-logo.svg" alt="" width="36" height="36" />
             </span>
             <div>
               <strong>مسار</strong>
@@ -855,16 +855,19 @@ export default function AssistantWorkspace() {
                           className="assistant-message-avatar"
                           aria-hidden="true"
                         >
-                          <Sparkles size={16} />
+                          <img src="/masar-logo.svg" alt="" width="24" height="24" />
                         </div>
                         <div className="assistant-message-content">
                           <div className="assistant-message-label">
                             مساعد مسار
                           </div>
                           <div className="assistant-message-bubble assistant-loading-bubble">
-                            <Loader2
-                              size={17}
-                              className="assistant-spin"
+                            <img
+                              src="/masar-logo.svg"
+                              alt=""
+                              width="20"
+                              height="20"
+                              className="assistant-loading-mark"
                               aria-hidden="true"
                             />
                             <span>
