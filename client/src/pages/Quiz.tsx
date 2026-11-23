@@ -166,7 +166,9 @@ export default function Quiz() {
             >
               <div className="learning-meta">
                 <span className="tag is-sand">
-                  {quiz.origin === "book"
+                  {current.practiceStatus === "local-unofficial"
+                    ? "تدريب محلي غير رسمي"
+                    : quiz.origin === "book"
                       ? current.responseType === "constructed_response"
                         ? "مراجعة ذاتية"
                         : current.responseType === "numeric" || current.responseType === "short_text"
@@ -176,6 +178,9 @@ export default function Quiz() {
                       ? "سؤال تكليف"
                       : "سؤال عام للمعاينة"}
                 </span>
+                {current.practiceStatus === "local-unofficial" && (
+                  <span className="tag is-sand">ليس اختبارًا دوليًا منشورًا</span>
+                )}
                 <span className="tag">{current.skill}</span>
                 {current.difficulty && (
                   <span className="tag is-sand">
@@ -196,7 +201,7 @@ export default function Quiz() {
                 </figure>
               )}
               <h2 id="question-text">{current.prompt}</h2>
-              {(current.responseType ?? "single_choice") === "single_choice" ? (
+              {(current.responseType ?? "single_choice") === "single_choice" || current.responseType === "true_false" ? (
                 <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
                   <legend className="form-help" style={{ marginBottom: ".7rem" }}>
                     {current.multiple ? "اختر كل الإجابات الصحيحة." : "اختر إجابة واحدة."}

@@ -7,7 +7,7 @@ import {
 
 export type TestQuestion = Omit<(typeof demoQuestions)[number], "category"> & {
   category: QuestionCategory;
-  practiceStatus?: "generated-not-official";
+  practiceStatus?: "generated-not-official" | "local-unofficial";
   stimulus?: string;
   figureUrl?: string;
   figureAlt?: string;
@@ -16,7 +16,7 @@ export type TestQuestion = Omit<(typeof demoQuestions)[number], "category"> & {
   unit?: string;
   lesson?: string;
   difficulty?: string;
-  responseType?: "single_choice" | "numeric" | "short_text" | "constructed_response";
+  responseType?: "single_choice" | "true_false" | "numeric" | "short_text" | "constructed_response";
   modelAnswer?: string;
   numericAnswers?: number[];
   acceptedAnswers?: string[];
@@ -159,7 +159,7 @@ const defaultSiteInfo: SiteInfo = {
 
 const defaultStudyScope: StudyScope = {
   grade: "10",
-  academicYear: "2026-2027",
+  academicYear: "",
   editionYear: "2026",
   editionNumber: "second",
   semester: "1",

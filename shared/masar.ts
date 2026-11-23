@@ -43,6 +43,7 @@ export type LearningCategory = "jordan" | "pisa" | "international";
 export type QuestionDifficulty = "medium" | "advanced";
 export type QuestionResponseType =
   | "single_choice"
+  | "true_false"
   | "numeric"
   | "short_text"
   | "constructed_response";
@@ -50,7 +51,7 @@ export interface BookPracticeQuestion {
   id: string;
   category: LearningCategory;
   difficulty: QuestionDifficulty;
-  practiceStatus?: "generated-not-official";
+  practiceStatus?: "generated-not-official" | "local-unofficial";
   responseType?: QuestionResponseType;
   prompt: string;
   stimulus?: string;

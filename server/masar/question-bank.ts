@@ -9,6 +9,7 @@ import type {
   SelfTestReply,
 } from "../../shared/masar";
 import { verifiedOpenQuestions } from "./verified-open-question-bank";
+import { localTeacherQuestions } from "./local-teacher-question-bank";
 
 const SOURCE_DOCUMENT_ID = "g10-student-book-sem1-edition2-2026-1447";
 const SOURCE_FILE = "كتابالطالبلمادةالرياضياتالصفالعاشرالفصلالأول.pdf";
@@ -51,7 +52,7 @@ const QUESTION_DIFFICULTY: Record<string, QuestionDifficulty> = {
   "g10-s1-u4-international-q25": "advanced",
 };
 
-type SourceSection = "اختبار نهاية الوحدة" | "تدريب على الاختبارات الدولية";
+type SourceSection = "اختبار نهاية الوحدة" | "تدريب على الاختبارات الدولية" | "تدريب محلي غير رسمي";
 type SolutionGuideEvidence = {
   documentId: string;
   fileName: string;
@@ -60,10 +61,12 @@ type SolutionGuideEvidence = {
 };
 type InternalBookQuestion = BookPracticeQuestion & {
   grade: "10";
+  /** Additional learning paths; each question keeps a single source record. */
+  additionalCategories?: LearningCategory[];
   /** The book identifies an edition, but does not identify a school year. */
-  academicYear: null | "2026-2027";
-  editionYear: "2026";
-  editionNumber: "second";
+  academicYear: string | null;
+  editionYear: "2026" | null;
+  editionNumber: "second" | null;
   semester: "1";
   source?: {
     documentId: string;
@@ -71,7 +74,7 @@ type InternalBookQuestion = BookPracticeQuestion & {
     edition: string;
     printedPage: number;
     section: SourceSection;
-    questionNumber: number;
+    questionNumber: number | string;
   };
   solutionGuide?: SolutionGuideEvidence;
 };
@@ -632,7 +635,22 @@ const ingestedOpenQuestionBank: InternalBookQuestion[] = verifiedOpenQuestions.m
     },
   })
 );
-const completeQuestionBank = [...bookQuestionBank, ...ingestedOpenQuestionBank];
+const completeQuestionBank: InternalBookQuestion[] = [
+  ...bookQuestionBank,
+  ...ingestedOpenQuestionBank,
+  ...localTeacherQuestions.map(question => ({
+    ...sourceDefaults,
+    ...question,
+    grade: "10" as const,
+    editionYear: null,
+    editionNumber: null,
+    semester: "1" as const,
+    source: {
+      ...question.source,
+      section: question.source.section as SourceSection,
+    },
+  })),
+];
 if (
   new Set(completeQuestionBank.map(question => question.id)).size !==
   completeQuestionBank.length
@@ -640,10 +658,13 @@ if (
   throw new Error("Question bank contains duplicate question IDs");
 }
 
-function toStudentQuestion(question: InternalBookQuestion): BookPracticeQuestion {
+function toStudentQuestion(
+  question: InternalBookQuestion,
+  category: LearningCategory = question.category
+): BookPracticeQuestion {
   return {
     id: question.id,
-    category: question.category,
+    category,
     difficulty: question.difficulty,
     ...(question.responseType ? { responseType: question.responseType } : {}),
     ...(question.practiceStatus
@@ -687,10 +708,10 @@ function scopeMatches(input: SelfTestOptionsInput): boolean {
 
 function questionsInScope(input: SelfTestOptionsInput): InternalBookQuestion[] {
   if (!scopeMatches(input)) return [];
-  if (input.category === "pisa") return [];
   return completeQuestionBank.filter(
     question =>
-      question.category === input.category &&
+      (question.category === input.category ||
+        question.additionalCategories?.includes(input.category)) &&
       question.unit === input.unit &&
       (!input.academicYear ||
         question.academicYear === input.academicYear ||
@@ -743,13 +764,13 @@ function emptyNotice(input: SelfTestOptionsInput, hasMatchingScope: boolean): st
     return "المحتوى الموثق المتاح للصف العاشر في هذه النسخة يخص الفصل الأول فقط؛ اختاري الفصل الأول.";
   }
   if (input.category === "pisa") {
-    return "مسائل قسم «أتدرب وأحل المسائل» لم تُفهرس بعد؛ لا نعرض مسائل مولّدة من دليل الحلول على أنها تدريب PISA، ولا نخلطها بالاختبارات الدولية أو مهارات التفكير العليا.";
+    return "لا توجد محاكاة سياقية موثقة لهذه الوحدة. البنود المحلية المعروضة في هذا المسار موسومة صراحةً بأنها تدريب غير رسمي وليست أسئلة PISA منشورة.";
   }
   if (!hasMatchingScope) {
     return `لا توجد أسئلة مطبوعة تطابق الصف${academicYearLabel} والفصل وسنة الطبعة ورقمها والوحدة المحددة. لم نستخدم مادة من نطاق آخر.`;
   }
   if (input.category === "international") {
-    return `لا توجد أسئلة موثقة في قسم «تدريب على الاختبارات الدولية» لهذه الوحدة${academicYearLabel}. لم نخلط الأقسام أو نحوّل سؤالًا مفتوحًا إلى خيارات.`;
+    return `لا توجد أسئلة موثقة في هذا المسار لهذه الوحدة${academicYearLabel}. لم نخلط الوحدات أو نحوّل سؤالًا مفتوحًا إلى خيارات.`;
   }
   return `لا توجد أسئلة موثقة تطابق النطاق المحدد${academicYearLabel}. لم نُنشئ أسئلة أو خيارات بديلة.`;
 }
@@ -799,7 +820,7 @@ export function selectBookQuestions(
   const questions = shuffleCopy(candidates, random)
     .slice(0, input.questionCount)
     .map(question => {
-      const studentQuestion = toStudentQuestion(question);
+      const studentQuestion = toStudentQuestion(question, input.category);
       return {
         ...studentQuestion,
         choices: studentQuestion.choices.length
@@ -838,6 +859,10 @@ export function getBookQuestionEvidence() {
     id: question.id,
     unit: question.unit,
     category: question.category,
+    eligibleCategories: [
+      question.category,
+      ...(question.additionalCategories ?? []),
+    ],
     provenance: question.practiceStatus ?? "printed-source",
     printedPage: question.source?.printedPage ?? null,
     sourceSection: question.source?.section ?? null,

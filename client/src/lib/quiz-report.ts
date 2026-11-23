@@ -20,6 +20,7 @@ export type QuizReportQuestion = Pick<
   | "figureUrl"
   | "figureAlt"
   | "responseType"
+  | "practiceStatus"
   | "modelAnswer"
 >;
 
@@ -209,7 +210,7 @@ function makeAssistantPrompt(
     `السؤال: ${question.prompt}`,
     question.stimulus ? `المعطيات: ${question.stimulus}` : "",
     options ? `الخيارات:\n${options}` : "",
-    `إجابتي: ${responseType(question) === "single_choice" ? (selectedLabels.join("، ") || "لم أجب") : (userAnswer || "لم أجب")}`,
+    `إجابتي: ${responseType(question) === "single_choice" || responseType(question) === "true_false" ? (selectedLabels.join("، ") || "لم أجب") : (userAnswer || "لم أجب")}`,
     question.modelAnswer ? `نموذج الإجابة: ${question.modelAnswer}` : "",
     correctLabels.length ? `الإجابة الصحيحة: ${correctLabels.join("، ")}` : "",
     "اشرح لي الخطوات العملية والقاعدة المستخدمة دون الاكتفاء بذكر النتيجة.",
@@ -239,7 +240,7 @@ export function buildQuizReport(
         id: question.id, prompt: question.prompt, stimulus: question.stimulus,
         figureUrl: question.figureUrl, figureAlt: question.figureAlt,
         skill: skillName(question), difficulty: question.difficulty, unit: question.unit,
-        responseType: type, modelAnswer: question.modelAnswer,
+        responseType: type, practiceStatus: question.practiceStatus, modelAnswer: question.modelAnswer,
       },
       answered: subjective ? Boolean(userAnswer.trim()) : Boolean(userAnswer.trim()),
       selectedCount: answerValues.length,
@@ -256,7 +257,7 @@ export function buildQuizReport(
         selectedLabels,
         correctIds: [...question.correctIds],
         correctLabels,
-        userAnswer: type === "single_choice" ? selectedLabels.join("، ") : userAnswer,
+        userAnswer: type === "single_choice" || type === "true_false" ? selectedLabels.join("، ") : userAnswer,
         modelAnswer: question.modelAnswer,
         responseType: type,
         explanation: question.explanation || "لا يتوفر شرح لهذا السؤال بعد.",

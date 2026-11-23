@@ -44,19 +44,19 @@ const tracks: Array<{
   {
     id: "jordan",
     title: "المنهاج الأردني",
-    detail: "الأسئلة المتحققة من اختبار نهاية الوحدة المحددة، بما فيها المفتوحة.",
+    detail: "أسئلة الكتاب وبنوك محلية مرفقة موزعة حسب الوحدة؛ الأسئلة المحلية موسومة وليست نماذج رسمية.",
     Icon: GraduationCap,
   },
   {
     id: "pisa",
     title: "تدريب على التفكير بأسلوب PISA",
-    detail: "مسائل قسم «أتدرب وأحل المسائل» لم تُفهرس بعد؛ لا نعرض أسئلة مولّدة بدلًا منها.",
+    detail: "مسائل سياقية مناسبة للتفكير بأسلوب PISA؛ تدريبات محلية غير رسمية وليست أسئلة منشورة.",
     Icon: Lightbulb,
   },
   {
     id: "international",
     title: "الاختبارات الدولية",
-    detail: "أسئلة قسم «تدريب على الاختبارات الدولية» في الوحدة المحددة فقط، دون خلط الأقسام.",
+    detail: "أسئلة الكتاب الموسومة دوليًا وتدريبات محلية مرفقة؛ ليست كلها أسئلة دولية رسمية.",
     Icon: Sparkles,
   },
 ];
@@ -383,7 +383,11 @@ export default function Training() {
         setTestOptions(options);
         setSelectedSkills(options.skills.map(skill => skill.name));
         setDifficultyLevels(
-          options.difficultyCounts.advanced > 0 ? ["advanced"] : []
+          options.difficultyCounts.advanced > 0
+            ? ["advanced"]
+            : options.difficultyCounts.medium > 0
+              ? ["medium"]
+              : []
         );
       })
       .catch(requestError => {
@@ -679,7 +683,7 @@ export default function Training() {
                   <h3 id="selftest-focus-title">اختاري المهارات والمستوى</h3>
                   <p>
                     {category === "pisa"
-                      ? "مسائل قسم «أتدرب وأحل المسائل» لم تُفهرس بعد؛ لا توجد مسائل PISA متاحة في هذه النسخة."
+                      ? "قد تظهر بنود سياقية من مرفقات محلية موسومة بأنها محاكاة غير رسمية؛ ليست أسئلة PISA منشورة."
                       : "تُعرض المهارات المسجلة في الأسئلة المتحققة لهذه الوحدة، بما فيها الأسئلة المفتوحة."}
                   </p>
                 </div>
@@ -833,7 +837,7 @@ export default function Training() {
                       <p className="selftest-difficulty-note" id="selftest-focus-note">
                         يبدأ الاختيار بأعلى مستوى متاح «مرتفع جدًا». هذا تقدير
                         تدريبي وليس تصنيفًا رسميًا. {category === "pisa"
-                          ? "لا توجد مسائل متاحة قبل فهرسة قسم «أتدرب وأحل المسائل»."
+                          ? "لا نعرض سؤالًا رسميًا منسوبًا إلى PISA بلا مصدر موثق."
                           : "إذا لم تتوفر أسئلة بهذا المستوى، اختاري «متوسط» يدويًا؛ وتظهر الأسئلة المفتوحة بصيغتها دون إنشاء مشتتات."}
                       </p>
                       {(testOptions?.skills.length ?? 0) > 0 &&
@@ -871,7 +875,7 @@ export default function Training() {
                 />
                 <small id="selftest-question-count-help">
                   {category === "pisa"
-                    ? "اختاري من ١ إلى ٢٠. لا تتوفر مسائل PISA حتى فهرسة قسم «أتدرب وأحل المسائل»."
+                    ? "اختاري من ١ إلى ٢٠. قد يتوفر تدريب سياقي محلي غير رسمي؛ لا يُنسب إلى PISA المنشور."
                     : "اختاري من ١ إلى ٢٠. سيظهر عدد الأسئلة المتحققة المطابقة، دون توليد بدائل أو خلط الأقسام."}
                 </small>
               </label>
@@ -879,7 +883,7 @@ export default function Training() {
               <div className="selftest-action-row">
                 <p>
                   <CircleHelp size={16} /> {category === "pisa"
-                    ? "مسائل قسم «أتدرب وأحل المسائل» لم تُفهرس بعد؛ لا نعرض مسائل مولّدة من دليل الحلول على أنها تدريب PISA ولا نخلط أقسام الكتاب."
+                    ? "تدريب PISA هنا محاكاة غير رسمية عند توفر بنود سياقية محلية متحققة؛ لا نخلطها بأسئلة PISA المنشورة."
                     : "يطابق البنك الصف والفصل وسنة الطبعة ورقمها والوحدة والقسم الأصلي؛ تشمل الأسئلة العددية والنصية والإنشائية ولا نضيف مشتتات."}
                 </p>
                 <button
@@ -910,7 +914,7 @@ export default function Training() {
                   ) : (
                     <>
                       <ShieldCheck size={17} /> {category === "pisa"
-                        ? "مسائل PISA غير مفهرسة"
+                        ? "أنشئي تدريبًا سياقيًا غير رسمي"
                         : "جهّزي الاختبار الموثق"}
                     </>
                   )}
@@ -949,7 +953,7 @@ export default function Training() {
                       {generated.questions.length
                         ? `تم تجهيز ${formatArabicNumber(generated.questions.length)} من ${formatArabicNumber(generated.availableCount)} سؤالًا مطابقًا (المطلوب ${formatArabicNumber(generated.requestedCount)}).`
                         : generated.category === "pisa"
-                          ? "مسائل قسم «أتدرب وأحل المسائل» لم تُفهرس بعد."
+                          ? "المحاكاة المحلية المتاحة ليست سؤالًا رسميًا من PISA."
                           : `لا يتوفر سؤال موثق لمسار ${tracks.find(track => track.id === generated.category)?.title ?? "المسار المختار"} في هذا النطاق.`}
                     </small>
                     <small>{generated.notice}</small>

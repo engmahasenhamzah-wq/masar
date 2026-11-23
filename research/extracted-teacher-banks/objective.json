@@ -1,0 +1,1379 @@
+{
+  "source": {
+    "title": "بنك الأسئلة الموضوعية المحلول رياضيات الصف العاشر",
+    "author": "مروة محمد",
+    "filename": "بنكالأسئلةالموضوعيةمحلولرياضياتعاشرالفصلالأول#أ.مروةمحمد.pdf",
+    "printed_pages": 27,
+    "source_type": "بنك أسئلة مدرسي محلي غير رسمي",
+    "unit_map": {
+      "1": "المعادلات",
+      "2": "الدائرة",
+      "3": "حساب المثلثات"
+    },
+    "notes": "استخرجت البنود التي أمكن قراءة متنها وخياراتها بصريًا من صفحات السؤال؛ لم تُعامل صفحات مفاتيح الإجابة المجردة أو شبكات الإجابات على أنها أسئلة. candidateInternational=true لأن البنك أُضيف للمسار الدولي بطلب صاحبة المشروع؛ جميعها تدريب محلي غير رسمي، ولا يُنسب أي بند إلى اختبار PISA منشور. ملاحظة اكتمال: هذه نسخة استخراج جزئي وليست جردًا شاملًا لكل البنود؛ لم تُدرج كل أسئلة الصفحات 4 و21–22 و24–27، وبعض الصياغات/الخيارات المحددة للمراجعة ليست موثقة حرفيًا بما يكفي. يلزم استكمال مراجعة بصرية قبل اعتماد الملف نهائيًا."
+  },
+  "items": [
+    {
+      "id": "marwa-g10-p5-q5",
+      "printed_page": 5,
+      "question_number": "5",
+      "subpart": null,
+      "unit": "الوحدة 1: المعادلات",
+      "topic": "التحويلات والتمثيل البياني للقيمة المطلقة",
+      "response_type": "multiple_choice",
+      "prompt": "الدالة التي يمثلها بيانياً الشكل المقابل هي",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "ص = |س − ٢| + ٢"
+        },
+        {
+          "id": "ب",
+          "text": "ص = |س + ٢| + ٢"
+        },
+        {
+          "id": "جـ",
+          "text": "ص = |س + ٢| − ٢"
+        },
+        {
+          "id": "د",
+          "text": "ص = |س − ٢| − ٢"
+        }
+      ],
+      "correct_answer": "د",
+      "explanation": null,
+      "status": "verified",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p5-q6",
+      "printed_page": 5,
+      "question_number": "6",
+      "subpart": null,
+      "unit": "الوحدة 1: المعادلات",
+      "topic": "الجذور ومعاملات المعادلة التربيعية",
+      "response_type": "multiple_choice",
+      "prompt": "إذا كان مجموع جذري المعادلة ٢س² + ب س − ٥ = ٠ يساوي ١ فإن ب =",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "−٢"
+        },
+        {
+          "id": "ب",
+          "text": "٥"
+        },
+        {
+          "id": "جـ",
+          "text": "٢"
+        },
+        {
+          "id": "د",
+          "text": "١٠"
+        }
+      ],
+      "correct_answer": "أ",
+      "explanation": null,
+      "status": "verified",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p6-q7",
+      "printed_page": 6,
+      "question_number": "7",
+      "subpart": null,
+      "unit": "الوحدة 1: المعادلات",
+      "topic": "المعادلة التربيعية",
+      "response_type": "multiple_choice",
+      "prompt": "المعادلة التي جذراها −٢ ، ٣ هي",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "س² + س − ٦ = ٠"
+        },
+        {
+          "id": "ب",
+          "text": "س² − ٥س + ٦ = ٠"
+        },
+        {
+          "id": "جـ",
+          "text": "س² + ٥س + ٦ = ٠"
+        },
+        {
+          "id": "د",
+          "text": "س² − س − ٦ = ٠"
+        }
+      ],
+      "correct_answer": "د",
+      "explanation": null,
+      "status": "verified",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p6-q8",
+      "printed_page": 6,
+      "question_number": "8",
+      "subpart": null,
+      "unit": "الوحدة 1: المعادلات",
+      "topic": "نظام معادلتين خطيتين",
+      "response_type": "multiple_choice",
+      "prompt": "مجموعة حل النظام { ٢س − ص = ١٣ ، ٣س + ص = ٧ } هي",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "{(−٤ ، ٥)}"
+        },
+        {
+          "id": "ب",
+          "text": "{(٤ ، ٥)}"
+        },
+        {
+          "id": "جـ",
+          "text": "{(٤ ، −٥)}"
+        },
+        {
+          "id": "د",
+          "text": "{(−٤ ، −٥)}"
+        }
+      ],
+      "correct_answer": "جـ",
+      "explanation": null,
+      "status": "verified",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p7-q9",
+      "printed_page": 7,
+      "question_number": "9",
+      "subpart": null,
+      "unit": "الوحدة 1: المعادلات",
+      "topic": "متباينة قيمة مطلقة",
+      "response_type": "multiple_choice",
+      "prompt": "أي مما يلي هو مجموعة حل المعادلة |٢س − ٣| = ٢س − ٣ ؟",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "(٣/٢ ، ∞)"
+        },
+        {
+          "id": "ب",
+          "text": "[٣/٢ ، ∞)"
+        },
+        {
+          "id": "جـ",
+          "text": "(−∞ ، ٣/٢]"
+        },
+        {
+          "id": "د",
+          "text": "(−∞ ، ٢/٣)"
+        }
+      ],
+      "correct_answer": "ب",
+      "explanation": null,
+      "status": "verified",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p7-q10",
+      "printed_page": 7,
+      "question_number": "10",
+      "subpart": null,
+      "unit": "الوحدة 1: المعادلات",
+      "topic": "الجذور ومعاملات المعادلة التربيعية",
+      "response_type": "multiple_choice",
+      "prompt": "إذا كان ل ، م جذري المعادلة س² + ٢س − ١ = ٠ فإن ل × م =",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "١"
+        },
+        {
+          "id": "ب",
+          "text": "صفر"
+        },
+        {
+          "id": "جـ",
+          "text": "−١"
+        },
+        {
+          "id": "د",
+          "text": "٢"
+        }
+      ],
+      "correct_answer": "جـ",
+      "explanation": null,
+      "status": "verified",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p7-q11",
+      "printed_page": 7,
+      "question_number": "11",
+      "subpart": null,
+      "unit": "الوحدة 1: المعادلات",
+      "topic": "تحويلات دالة القيمة المطلقة",
+      "response_type": "multiple_choice",
+      "prompt": "بيان الدالة ص = |س − ٢| + ٣ هو انسحاب لبيان الدالة د(س)=|س|",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "وحدتين إلى اليمين ، ٣ وحدات إلى الأسفل"
+        },
+        {
+          "id": "ب",
+          "text": "وحدتين إلى اليسار ، ٣ وحدات إلى الأعلى"
+        },
+        {
+          "id": "جـ",
+          "text": "وحدتين إلى اليسار ، ٣ وحدات إلى الأسفل"
+        },
+        {
+          "id": "د",
+          "text": "وحدتين إلى اليمين ، ٣ وحدات إلى الأعلى"
+        }
+      ],
+      "correct_answer": "د",
+      "explanation": null,
+      "status": "verified",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p8-q12",
+      "printed_page": 8,
+      "question_number": "12",
+      "subpart": null,
+      "unit": "الوحدة 1: المعادلات",
+      "topic": "معادلة قيمة مطلقة",
+      "response_type": "multiple_choice",
+      "prompt": "أي عدد مما يلي هو أحد حلول المعادلة: |س − ٣| = س − ٣ ؟",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "−١"
+        },
+        {
+          "id": "ب",
+          "text": "١"
+        },
+        {
+          "id": "جـ",
+          "text": "−٣"
+        },
+        {
+          "id": "د",
+          "text": "٣"
+        }
+      ],
+      "correct_answer": "د",
+      "explanation": null,
+      "status": "verified",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p8-q13",
+      "printed_page": 8,
+      "question_number": "13",
+      "subpart": null,
+      "unit": "الوحدة 1: المعادلات",
+      "topic": "تحويلات دالة القيمة المطلقة",
+      "response_type": "multiple_choice",
+      "prompt": "أي انسحاب مما يلي يحول ص = |س| إلى ص = |س + ٢| − ٣ ؟",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "وحدتين إلى اليمين و٣ وحدات إلى الأعلى"
+        },
+        {
+          "id": "ب",
+          "text": "وحدتين إلى اليسار و٣ وحدات إلى الأعلى"
+        },
+        {
+          "id": "جـ",
+          "text": "وحدتين إلى اليسار و٣ وحدات إلى الأسفل"
+        },
+        {
+          "id": "د",
+          "text": "وحدتين إلى اليمين و٣ وحدات إلى الأسفل"
+        }
+      ],
+      "correct_answer": "جـ",
+      "explanation": null,
+      "status": "verified",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p9-q14",
+      "printed_page": 9,
+      "question_number": "14",
+      "subpart": null,
+      "unit": "الوحدة 1: المعادلات",
+      "topic": "الجذور ومعاملات المعادلة التربيعية",
+      "response_type": "multiple_choice",
+      "prompt": "ناتج ضرب جذري المعادلة: ٣س² + ٢س − ٣ = ٠ هو",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "١"
+        },
+        {
+          "id": "ب",
+          "text": "−١"
+        },
+        {
+          "id": "جـ",
+          "text": "٢/٣"
+        },
+        {
+          "id": "د",
+          "text": "−٢/٣"
+        }
+      ],
+      "correct_answer": "ب",
+      "explanation": null,
+      "status": "verified",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p9-q15",
+      "printed_page": 9,
+      "question_number": "15",
+      "subpart": null,
+      "unit": "الوحدة 1: المعادلات",
+      "topic": "إنشاء معادلة تربيعية من جذريها",
+      "response_type": "multiple_choice",
+      "prompt": "المعادلة التربيعية التي جذراها ٢ ، −٥ هي",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "س² − ٣س − ١٠ = ٠"
+        },
+        {
+          "id": "ب",
+          "text": "س² − ٣س + ١٠ = ٠"
+        },
+        {
+          "id": "جـ",
+          "text": "س² + ٣س − ١٠ = ٠"
+        },
+        {
+          "id": "د",
+          "text": "س² − ٥س − ١٠ = ٠"
+        }
+      ],
+      "correct_answer": "جـ",
+      "explanation": null,
+      "status": "verified",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p11-q1",
+      "printed_page": 11,
+      "question_number": "1",
+      "subpart": null,
+      "unit": "الوحدة 2: الدائرة",
+      "topic": "النسب المثلثية",
+      "response_type": "true_false",
+      "prompt": "إذا كان أ ب جـ مثلث قائم الزاوية في ب فإن جا أ = ١.",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "صحيحة"
+        },
+        {
+          "id": "ب",
+          "text": "خاطئة"
+        }
+      ],
+      "correct_answer": "أ",
+      "explanation": null,
+      "status": "self_review",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p11-q2",
+      "printed_page": 11,
+      "question_number": "2",
+      "subpart": null,
+      "unit": "الوحدة 2: الدائرة",
+      "topic": "قياس الزوايا بالراديان",
+      "response_type": "true_false",
+      "prompt": "القياس الستيني للزاوية التي قياسها ٥π/٦ يساوي ١٣٥°.",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "صحيحة"
+        },
+        {
+          "id": "ب",
+          "text": "خاطئة"
+        }
+      ],
+      "correct_answer": "ب",
+      "explanation": null,
+      "status": "verified",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p11-q3",
+      "printed_page": 11,
+      "question_number": "3",
+      "subpart": null,
+      "unit": "الوحدة 2: الدائرة",
+      "topic": "طول القوس",
+      "response_type": "true_false",
+      "prompt": "طول القوس الذي يقابل زاوية مركزية قياسها ٣π في دائرة طول نصف قطرها ٢ سم يساوي ٤ سم.",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "صحيحة"
+        },
+        {
+          "id": "ب",
+          "text": "خاطئة"
+        }
+      ],
+      "correct_answer": "ب",
+      "explanation": null,
+      "status": "self_review",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p11-q4",
+      "printed_page": 11,
+      "question_number": "4",
+      "subpart": null,
+      "unit": "الوحدة 2: الدائرة",
+      "topic": "التحويل بين الدرجات والراديان",
+      "response_type": "true_false",
+      "prompt": "القياس الدائري للزاوية التي قياسها ٢٣٨٥° هو ٤٩٫١٠° تقريبًا.",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "صحيحة"
+        },
+        {
+          "id": "ب",
+          "text": "خاطئة"
+        }
+      ],
+      "correct_answer": "أ",
+      "explanation": null,
+      "status": "needs_review",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p12-q5",
+      "printed_page": 12,
+      "question_number": "5",
+      "subpart": null,
+      "unit": "الوحدة 2: الدائرة",
+      "topic": "النسب المثلثية في المثلث القائم",
+      "response_type": "multiple_choice",
+      "prompt": "في الشكل المقابل ق(ب) =",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "٣٠°"
+        },
+        {
+          "id": "ب",
+          "text": "٤٥°"
+        },
+        {
+          "id": "جـ",
+          "text": "٦٠°"
+        },
+        {
+          "id": "د",
+          "text": "ليس أيًا مما سبق صحيحًا"
+        }
+      ],
+      "correct_answer": "جـ",
+      "explanation": null,
+      "status": "verified",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p12-q6",
+      "printed_page": 12,
+      "question_number": "6",
+      "subpart": null,
+      "unit": "الوحدة 2: الدائرة",
+      "topic": "النسب المثلثية وعلاقات الزوايا المتتامة",
+      "response_type": "multiple_choice",
+      "prompt": "أ ب جـ مثلث قائم في ب، فإن قيمة جتا (π/٢ − أ) تساوي",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "ب جـ / أ جـ"
+        },
+        {
+          "id": "ب",
+          "text": "ب جـ / أ ب"
+        },
+        {
+          "id": "جـ",
+          "text": "أ ب / ب جـ"
+        },
+        {
+          "id": "د",
+          "text": "أ ب / أ جـ"
+        }
+      ],
+      "correct_answer": "د",
+      "explanation": null,
+      "status": "self_review",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p12-q7",
+      "printed_page": 12,
+      "question_number": "7",
+      "subpart": null,
+      "unit": "الوحدة 2: الدائرة",
+      "topic": "التحويل إلى القياس الدائري",
+      "response_type": "multiple_choice",
+      "prompt": "الزاوية القائمة تساوي بالتقدير الدائري:",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "٠٫٦π"
+        },
+        {
+          "id": "ب",
+          "text": "٠٫٥π"
+        },
+        {
+          "id": "جـ",
+          "text": "٠٫٣π"
+        },
+        {
+          "id": "د",
+          "text": "٦π/٥"
+        }
+      ],
+      "correct_answer": null,
+      "explanation": null,
+      "status": "needs_review",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p13-q8",
+      "printed_page": 13,
+      "question_number": "8",
+      "subpart": null,
+      "unit": "الوحدة 2: الدائرة",
+      "topic": "النسب المثلثية في مثلث قائم",
+      "response_type": "multiple_choice",
+      "prompt": "في الشكل المجاور ق(ب) لأقرب درجة يساوي:",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "٣٠°"
+        },
+        {
+          "id": "ب",
+          "text": "٦٠°"
+        },
+        {
+          "id": "جـ",
+          "text": "٥١°"
+        },
+        {
+          "id": "د",
+          "text": "٣٩°"
+        }
+      ],
+      "correct_answer": "أ",
+      "explanation": null,
+      "status": "self_review",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p13-q9",
+      "printed_page": 13,
+      "question_number": "9",
+      "subpart": null,
+      "unit": "الوحدة 2: الدائرة",
+      "topic": "النسب المثلثية في مثلث قائم",
+      "response_type": "multiple_choice",
+      "prompt": "المثلث أ ب جـ القائم الزاوية ب، أ ب = ٤ سم، ب جـ = ٦ سم، فإن جا أ =",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "٣/٢"
+        },
+        {
+          "id": "ب",
+          "text": "٣/√١٣"
+        },
+        {
+          "id": "جـ",
+          "text": "√١٣/٣"
+        },
+        {
+          "id": "د",
+          "text": "٢√١٣"
+        }
+      ],
+      "correct_answer": "ب",
+      "explanation": null,
+      "status": "verified",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p13-q10",
+      "printed_page": 13,
+      "question_number": "10",
+      "subpart": null,
+      "unit": "الوحدة 2: الدائرة",
+      "topic": "عكس النسب المثلثية",
+      "response_type": "multiple_choice",
+      "prompt": "الزاوية القائمة تساوي تقريبًا:",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "π/٤"
+        },
+        {
+          "id": "ب",
+          "text": "٩٠°"
+        },
+        {
+          "id": "جـ",
+          "text": "١٧°٣٤′٣٨″"
+        },
+        {
+          "id": "د",
+          "text": "١٢°٥١′٢٦″"
+        }
+      ],
+      "correct_answer": "جـ",
+      "explanation": null,
+      "status": "needs_review",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p15-q1",
+      "printed_page": 15,
+      "question_number": "1",
+      "subpart": null,
+      "unit": "الوحدة 2: الدائرة",
+      "topic": "النسب المثلثية",
+      "response_type": "multiple_choice",
+      "prompt": "في الشكل المقابل جا (٩٠° − أ) تساوي:",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "١٢/١٣"
+        },
+        {
+          "id": "ب",
+          "text": "٥/١٣"
+        },
+        {
+          "id": "جـ",
+          "text": "١٢/٥"
+        },
+        {
+          "id": "د",
+          "text": "٥/١٢"
+        }
+      ],
+      "correct_answer": "ب",
+      "explanation": null,
+      "status": "verified",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p15-q2",
+      "printed_page": 15,
+      "question_number": "2",
+      "subpart": null,
+      "unit": "الوحدة 2: الدائرة",
+      "topic": "الهويات المثلثية",
+      "response_type": "multiple_choice",
+      "prompt": "جا جـ قا جـ تساوي:",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "ظا جـ"
+        },
+        {
+          "id": "ب",
+          "text": "١"
+        },
+        {
+          "id": "جـ",
+          "text": "جتا جـ"
+        },
+        {
+          "id": "د",
+          "text": "ظتا جـ"
+        }
+      ],
+      "correct_answer": "د",
+      "explanation": null,
+      "status": "needs_review",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p15-q3",
+      "printed_page": 15,
+      "question_number": "3",
+      "subpart": null,
+      "unit": "الوحدة 2: الدائرة",
+      "topic": "الهويات المثلثية",
+      "response_type": "multiple_choice",
+      "prompt": "قا جـ جتا جـ تساوي:",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "ظا² جـ"
+        },
+        {
+          "id": "ب",
+          "text": "١"
+        },
+        {
+          "id": "جـ",
+          "text": "جا جـ / ظا جـ"
+        },
+        {
+          "id": "د",
+          "text": "جتا جـ"
+        }
+      ],
+      "correct_answer": "ب",
+      "explanation": null,
+      "status": "verified",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p15-q4",
+      "printed_page": 15,
+      "question_number": "4",
+      "subpart": null,
+      "unit": "الوحدة 2: الدائرة",
+      "topic": "الهويات المثلثية",
+      "response_type": "multiple_choice",
+      "prompt": "جا جـ ظتا جـ تساوي:",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "جتا جـ"
+        },
+        {
+          "id": "ب",
+          "text": "جا² جـ / قا جـ"
+        },
+        {
+          "id": "جـ",
+          "text": "ظا جـ × جا جـ"
+        },
+        {
+          "id": "د",
+          "text": "ظا جـ"
+        }
+      ],
+      "correct_answer": "أ",
+      "explanation": null,
+      "status": "verified",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p16-q5",
+      "printed_page": 16,
+      "question_number": "5",
+      "subpart": null,
+      "unit": "الوحدة 2: الدائرة",
+      "topic": "القيم المثلثية للزوايا الخاصة",
+      "response_type": "multiple_choice",
+      "prompt": "ظا ٤٥° تساوي:",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "بين ٠ و١"
+        },
+        {
+          "id": "ب",
+          "text": "أكبر من ١"
+        },
+        {
+          "id": "جـ",
+          "text": "١"
+        },
+        {
+          "id": "د",
+          "text": "٠"
+        }
+      ],
+      "correct_answer": "جـ",
+      "explanation": null,
+      "status": "verified",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p16-q6",
+      "printed_page": 16,
+      "question_number": "6",
+      "subpart": null,
+      "unit": "الوحدة 2: الدائرة",
+      "topic": "النسب المثلثية",
+      "response_type": "multiple_choice",
+      "prompt": "أ ب جـ مثلث قائم في ب فإن جا جـ تساوي:",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "أ ب / أ جـ"
+        },
+        {
+          "id": "ب",
+          "text": "أ ب / ب جـ"
+        },
+        {
+          "id": "جـ",
+          "text": "أ ب / أ جـ"
+        },
+        {
+          "id": "د",
+          "text": "أ ب جـ / أ ب"
+        }
+      ],
+      "correct_answer": "جـ",
+      "explanation": null,
+      "status": "needs_review",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p16-q7",
+      "printed_page": 16,
+      "question_number": "7",
+      "subpart": null,
+      "unit": "الوحدة 2: الدائرة",
+      "topic": "مساحة القطاع الدائري",
+      "response_type": "multiple_choice",
+      "prompt": "في الشكل المقابل، مساحة القطاع الأصغر تساوي:",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "٥٠π/٣ سم²"
+        },
+        {
+          "id": "ب",
+          "text": "١٠٠π/٣ سم²"
+        },
+        {
+          "id": "جـ",
+          "text": "٢٠٠π/٣ سم²"
+        },
+        {
+          "id": "د",
+          "text": "١٠٠/٣ سم²"
+        }
+      ],
+      "correct_answer": "أ",
+      "explanation": null,
+      "status": "needs_review",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p17-q8",
+      "printed_page": 17,
+      "question_number": "8",
+      "subpart": null,
+      "unit": "الوحدة 2: الدائرة",
+      "topic": "مساحة القطعة الدائرية",
+      "response_type": "multiple_choice",
+      "prompt": "في الشكل المقابل، مساحة القطعة الدائرية الصغرى (بوحدات المساحة) تساوي:",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "٥٠(١٢٠ − ٤١√٣/٢)"
+        },
+        {
+          "id": "ب",
+          "text": "٥٠(٤١√٣/٢ − ١٢٠π/١٨٠)"
+        },
+        {
+          "id": "جـ",
+          "text": "١٠٠(١٢٠π/١٨٠ − √٣/٢)"
+        },
+        {
+          "id": "د",
+          "text": "١٠٠(√٣/٢ − ١٢٠)"
+        }
+      ],
+      "correct_answer": "ب",
+      "explanation": null,
+      "status": "needs_review",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p17-q9",
+      "printed_page": 17,
+      "question_number": "9",
+      "subpart": null,
+      "unit": "الوحدة 2: الدائرة",
+      "topic": "طول القوس",
+      "response_type": "multiple_choice",
+      "prompt": "قطاع دائري طول نصف قطر دائرته ٤٠ سم، ومساحته ٥٠٠ سم²، فإن طول قوس القطاع (بالسنتيمترات) يساوي:",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "٥٠"
+        },
+        {
+          "id": "ب",
+          "text": "٢٥"
+        },
+        {
+          "id": "جـ",
+          "text": "١٠٠"
+        },
+        {
+          "id": "د",
+          "text": "٧٥"
+        }
+      ],
+      "correct_answer": "ب",
+      "explanation": null,
+      "status": "verified",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p19-q1",
+      "printed_page": 19,
+      "question_number": "1",
+      "subpart": null,
+      "unit": "الوحدة 3: حساب المثلثات",
+      "topic": "التناسبات",
+      "response_type": "multiple_choice",
+      "prompt": "إذا كان ٢س − ٥ص = ٠ فإن س/ص تساوي:",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "٢/٣"
+        },
+        {
+          "id": "ب",
+          "text": "٣/٢"
+        },
+        {
+          "id": "جـ",
+          "text": "٢/٥"
+        },
+        {
+          "id": "د",
+          "text": "٥/٢"
+        }
+      ],
+      "correct_answer": "د",
+      "explanation": null,
+      "status": "verified",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p19-q2",
+      "printed_page": 19,
+      "question_number": "2",
+      "subpart": null,
+      "unit": "الوحدة 3: حساب المثلثات",
+      "topic": "التناسبات",
+      "response_type": "multiple_choice",
+      "prompt": "إذا كان س/ص = ٧ فإن س + ٧ص تساوي:",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "٧س"
+        },
+        {
+          "id": "ب",
+          "text": "٨س"
+        },
+        {
+          "id": "جـ",
+          "text": "٢س"
+        },
+        {
+          "id": "د",
+          "text": "ليس أيًا مما سبق صحيحًا"
+        }
+      ],
+      "correct_answer": "جـ",
+      "explanation": null,
+      "status": "needs_review",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p19-q3",
+      "printed_page": 19,
+      "question_number": "3",
+      "subpart": null,
+      "unit": "الوحدة 3: حساب المثلثات",
+      "topic": "التناسبات",
+      "response_type": "multiple_choice",
+      "prompt": "إذا كان أ م ب، ١/جـ ... فإن جـ تساوي:",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "مقدار ثابت/أ"
+        },
+        {
+          "id": "ب",
+          "text": "أ × مقدار ثابت"
+        },
+        {
+          "id": "جـ",
+          "text": "ب × مقدار ثابت"
+        },
+        {
+          "id": "د",
+          "text": "مقدار ثابت/ب"
+        }
+      ],
+      "correct_answer": null,
+      "explanation": null,
+      "status": "needs_review",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p19-q4",
+      "printed_page": 19,
+      "question_number": "4",
+      "subpart": null,
+      "unit": "الوحدة 3: حساب المثلثات",
+      "topic": "التناسبات",
+      "response_type": "multiple_choice",
+      "prompt": "إذا كانت س/٨ = ١/ص فإن إحدى الإجابات الصحيحة هي:",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "س = ١/٤ ، ص = ١/٢"
+        },
+        {
+          "id": "ب",
+          "text": "س = ٢ ، ص = −٤"
+        },
+        {
+          "id": "جـ",
+          "text": "س = −٢ ، ص = −٤"
+        },
+        {
+          "id": "د",
+          "text": "س = −١ ، ص = −٨"
+        }
+      ],
+      "correct_answer": "جـ",
+      "explanation": null,
+      "status": "needs_review",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p20-q5",
+      "printed_page": 20,
+      "question_number": "5",
+      "subpart": null,
+      "unit": "الوحدة 3: حساب المثلثات",
+      "topic": "التناسبات",
+      "response_type": "multiple_choice",
+      "prompt": "إذا كانت ٦ ، ٩ ، س ، ١٥ في تناسب فإن س تساوي:",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "٣٠"
+        },
+        {
+          "id": "ب",
+          "text": "٢٥"
+        },
+        {
+          "id": "جـ",
+          "text": "٢٠"
+        },
+        {
+          "id": "د",
+          "text": "١٠"
+        }
+      ],
+      "correct_answer": "د",
+      "explanation": null,
+      "status": "self_review",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p20-q6",
+      "printed_page": 20,
+      "question_number": "6",
+      "subpart": null,
+      "unit": "الوحدة 3: حساب المثلثات",
+      "topic": "التناسبات",
+      "response_type": "multiple_choice",
+      "prompt": "العدد الذي إذا طرح من كل من الأعداد ١٦، ١٠، ١١، ٧ بالترتيب تصبح متناسبة هو:",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "٤"
+        },
+        {
+          "id": "ب",
+          "text": "٣"
+        },
+        {
+          "id": "جـ",
+          "text": "٢"
+        },
+        {
+          "id": "د",
+          "text": "١"
+        }
+      ],
+      "correct_answer": null,
+      "explanation": null,
+      "status": "needs_review",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p20-q7",
+      "printed_page": 20,
+      "question_number": "7",
+      "subpart": null,
+      "unit": "الوحدة 3: حساب المثلثات",
+      "topic": "التناسبات",
+      "response_type": "multiple_choice",
+      "prompt": "إذا كانت ٤٢ ، ب ، س ، ٢٢ أربع كميات متناسبة فإن س تساوي:",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "١٤"
+        },
+        {
+          "id": "ب",
+          "text": "١ ١/٣"
+        },
+        {
+          "id": "جـ",
+          "text": "١٣"
+        },
+        {
+          "id": "د",
+          "text": "١١٢"
+        }
+      ],
+      "correct_answer": "د",
+      "explanation": null,
+      "status": "needs_review",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p20-q8",
+      "printed_page": 20,
+      "question_number": "8",
+      "subpart": null,
+      "unit": "الوحدة 3: حساب المثلثات",
+      "topic": "التناسبات",
+      "response_type": "multiple_choice",
+      "prompt": "إذا كانت ٢٠ ، س ، ٢٢ في تناسب متسلسل فإن س تساوي:",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "± √٢٢٠"
+        },
+        {
+          "id": "ب",
+          "text": "± ٤√١٠"
+        },
+        {
+          "id": "جـ",
+          "text": "± ٢√١٠"
+        },
+        {
+          "id": "د",
+          "text": "± ١/(٨√١٠)"
+        }
+      ],
+      "correct_answer": "جـ",
+      "explanation": null,
+      "status": "needs_review",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p20-q9",
+      "printed_page": 20,
+      "question_number": "9",
+      "subpart": null,
+      "unit": "الوحدة 3: حساب المثلثات",
+      "topic": "التناسبات",
+      "response_type": "multiple_choice",
+      "prompt": "إذا كانت س/(٢ص) = ٣/٥ فإن (س + ٢ص)/(٢س − ص) تساوي:",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "١٥/٩"
+        },
+        {
+          "id": "ب",
+          "text": "١٦/٧"
+        },
+        {
+          "id": "جـ",
+          "text": "٧/١٦"
+        },
+        {
+          "id": "د",
+          "text": "٩/١٥"
+        }
+      ],
+      "correct_answer": "ب",
+      "explanation": null,
+      "status": "self_review",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p23-q1",
+      "printed_page": 23,
+      "question_number": "1",
+      "subpart": null,
+      "unit": "الوحدة 3: حساب المثلثات",
+      "topic": "التشابه ونظرية التناسب في الشكل",
+      "response_type": "multiple_choice",
+      "prompt": "من الشكل المقابل قيمة س هي:",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "٣"
+        },
+        {
+          "id": "ب",
+          "text": "٢"
+        },
+        {
+          "id": "جـ",
+          "text": "٤/٣"
+        },
+        {
+          "id": "د",
+          "text": "٣/٤"
+        }
+      ],
+      "correct_answer": "جـ",
+      "explanation": null,
+      "status": "self_review",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    },
+    {
+      "id": "marwa-g10-p23-q2",
+      "printed_page": 23,
+      "question_number": "2",
+      "subpart": null,
+      "unit": "الوحدة 3: حساب المثلثات",
+      "topic": "تشابه المثلثات",
+      "response_type": "multiple_choice",
+      "prompt": "في الشكل المقابل قيمة س تساوي:",
+      "choices": [
+        {
+          "id": "أ",
+          "text": "٥ ١/٣ سم"
+        },
+        {
+          "id": "ب",
+          "text": "٦ سم"
+        },
+        {
+          "id": "جـ",
+          "text": "٦٫٧٥ سم"
+        },
+        {
+          "id": "د",
+          "text": "٧ سم"
+        }
+      ],
+      "correct_answer": "جـ",
+      "explanation": null,
+      "status": "self_review",
+      "candidateInternational": true,
+      "candidatePisa": false,
+      "sourceLabel": "تدريب محلي غير رسمي"
+    }
+  ]
+}

@@ -105,8 +105,8 @@ export type MasarBookQuestion = {
   id: string;
   category: LearningCategory;
   difficulty: QuestionDifficulty;
-  practiceStatus?: "generated-not-official";
-  responseType?: "single_choice" | "numeric" | "short_text" | "constructed_response";
+  practiceStatus?: "generated-not-official" | "local-unofficial";
+  responseType?: "single_choice" | "true_false" | "numeric" | "short_text" | "constructed_response";
   prompt: string;
   stimulus?: string;
   choices: { id: string; label: string }[];
@@ -300,11 +300,11 @@ function isBookQuestion(value: unknown): value is MasarBookQuestion {
   ) {
     return false;
   }
-  const isOpen = responseType !== "single_choice";
+  const isOpen = responseType === "numeric" || responseType === "short_text" || responseType === "constructed_response";
   const correctId = correctIds[0];
   if (
-    !["single_choice", "numeric", "short_text", "constructed_response"].includes(String(responseType)) ||
-    (responseType === "single_choice" && (correctIds.length !== 1 || !isString(correctId))) ||
+    !["single_choice", "true_false", "numeric", "short_text", "constructed_response"].includes(String(responseType)) ||
+    ((responseType === "single_choice" || responseType === "true_false") && (correctIds.length !== 1 || !isString(correctId))) ||
     (isOpen && (choices.length !== 0 || correctIds.length !== 0)) ||
     (responseType === "numeric" && (!Array.isArray(value.numericAnswers) || value.numericAnswers.length === 0 || !value.numericAnswers.every(isNumber))) ||
     (responseType === "short_text" && (!Array.isArray(value.acceptedAnswers) || value.acceptedAnswers.length === 0 || !value.acceptedAnswers.every(isString)))
@@ -322,12 +322,14 @@ function isBookQuestion(value: unknown): value is MasarBookQuestion {
       value.category === "pisa" ||
       value.category === "international") &&
     (value.practiceStatus === undefined ||
-      value.practiceStatus === "generated-not-official") &&
+      value.practiceStatus === "generated-not-official" ||
+      value.practiceStatus === "local-unofficial") &&
     (value.category !== "pisa" ||
-      value.practiceStatus === "generated-not-official") &&
+      value.practiceStatus === "generated-not-official" ||
+      value.practiceStatus === "local-unofficial") &&
     (value.difficulty === "medium" || value.difficulty === "advanced") &&
     isString(value.prompt) &&
-    (isOpen || choices.length === 4) &&
+    (isOpen || (responseType === "true_false" ? choices.length === 2 : choices.length === 4)) &&
     choices.every(
       choice =>
         isRecord(choice) && isString(choice.id) && isString(choice.label)
@@ -347,7 +349,7 @@ function isBookQuestion(value: unknown): value is MasarBookQuestion {
   );
 }
 
-function isSelfTestResponse(value: unknown): value is MasarSelfTestResponse {
+export function isSelfTestResponse(value: unknown): value is MasarSelfTestResponse {
   if (
     !isRecord(value) ||
     "model" in value ||

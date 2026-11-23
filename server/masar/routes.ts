@@ -194,7 +194,11 @@ masarRouter.get("/study-options", async (req, res) => {
   }
   try {
     const sources = await listSources(grade, "jordan");
-    res.json(scopeOptions(sources));
+    const options = scopeOptions(sources);
+    if (grade === "10") {
+      options.schoolYears = [...new Set([...options.schoolYears, "2018-2019"])].sort().reverse();
+    }
+    res.json(options);
   } catch {
     res
       .status(503)

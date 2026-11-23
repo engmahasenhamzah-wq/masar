@@ -29,13 +29,15 @@ const units = [
 describe("grade 10 student-book question bank", () => {
   it("keeps the original MCQ bank and adds only verified indexed open questions with unique IDs", () => {
     const evidence = getBookQuestionEvidence();
-    expect(evidence).toHaveLength(64);
-    expect(new Set(evidence.map(item => item.id)).size).toBe(64);
-    expect(evidence.filter(item => item.category === "jordan")).toHaveLength(59);
+    expect(evidence).toHaveLength(122);
+    expect(new Set(evidence.map(item => item.id)).size).toBe(122);
+    expect(evidence.filter(item => item.category === "jordan")).toHaveLength(117);
     expect(evidence.filter(item => item.category === "international")).toHaveLength(5);
     expect(evidence.filter(item => item.category === "pisa")).toHaveLength(0);
+    expect(evidence.filter(item => item.provenance === "local-unofficial")).toHaveLength(58);
+    expect(evidence.filter(item => item.eligibleCategories.includes("pisa")).map(item => item.id)).toHaveLength(4);
     expect(new Set(evidence.map(item => item.sourceSection))).toEqual(
-      new Set(["اختبار نهاية الوحدة", "تدريب على الاختبارات الدولية"])
+      new Set(["اختبار نهاية الوحدة", "تدريب على الاختبارات الدولية", "تدريب محلي غير رسمي"])
     );
   });
 
@@ -85,14 +87,14 @@ describe("grade 10 student-book question bank", () => {
     const unspecifiedYear = selectBookQuestions(
       makeInput({ unit: "حساب المثلثات", academicYear: "" })
     );
-    expect(unspecifiedYear.availableCount).toBe(30);
+    expect(unspecifiedYear.availableCount).toBe(31);
   });
 
   it("returns verified Jordanian questions from the unit test, including open formats", () => {
     const expectedCounts: Record<(typeof units)[number], number> = {
-      المعادلات: 11,
-      الدائرة: 14,
-      "حساب المثلثات": 30,
+      المعادلات: 55,
+      الدائرة: 27,
+      "حساب المثلثات": 31,
       "تطبيقات المثلثات": 4,
     };
     for (const unit of units) {
@@ -106,9 +108,9 @@ describe("grade 10 student-book question bank", () => {
 
   it("uses only international-section questions for the international track", () => {
     const expectedCounts: Record<(typeof units)[number], number> = {
-      المعادلات: 1,
-      الدائرة: 2,
-      "حساب المثلثات": 0,
+      المعادلات: 45,
+      الدائرة: 15,
+      "حساب المثلثات": 1,
       "تطبيقات المثلثات": 2,
     };
     for (const unit of units) {
@@ -116,24 +118,44 @@ describe("grade 10 student-book question bank", () => {
         makeInput({ category: "international", unit })
       );
       expect(result.availableCount).toBe(expectedCounts[unit]);
-      expect(result.questions).toHaveLength(expectedCounts[unit]);
+      expect(result.questions).toHaveLength(Math.min(expectedCounts[unit], 20));
       expect(result.questions.every(question => question.category === "international")).toBe(true);
       expect(result.questions.every(question => question.unit === unit)).toBe(true);
     }
   });
 
-  it("keeps PISA empty and explains that the required section has not been indexed", () => {
-    for (const unit of units) {
-      const result = selectBookQuestions(makeInput({ category: "pisa", unit }));
-      expect(result.questions).toHaveLength(0);
-      expect(result.availableCount).toBe(0);
-      expect(result.notice).toContain("«أتدرب وأحل المسائل» لم تُفهرس بعد");
-      expect(result.notice).toContain("لا نخلطها بالاختبارات الدولية");
+  it("keeps PISA practice local, contextual, non-official, and limited to its vetted unit", () => {
+    const equations = selectBookQuestions(makeInput({ category: "pisa", unit: "المعادلات" }));
+    expect(equations.availableCount).toBe(4);
+    expect(equations.questions.every(question => question.practiceStatus === "local-unofficial")).toBe(true);
+    expect(equations.questions.every(question => question.responseType === "constructed_response")).toBe(true);
+    expect(equations.questions.every(question => question.choices.length === 0)).toBe(true);
+    expect(equations.notice).toContain("المتاح 4 من 20");
+    for (const unit of ["الدائرة", "حساب المثلثات", "تطبيقات المثلثات"]) {
+      expect(selectBookQuestions(makeInput({ category: "pisa", unit })).availableCount).toBe(0);
     }
-    expect(getBookQuestionEvidence().some(item => item.category === "pisa")).toBe(false);
+    expect(getBookQuestionEvidence().filter(item => item.eligibleCategories.includes("pisa")).every(item => item.provenance === "local-unofficial")).toBe(true);
   });
 
-  it("serves verified open formats without choices or hidden source metadata", () => {
+  it("excludes flagged rows and never returns teacher-file references in student questions", () => {
+    const localQuestions = selectBookQuestions(
+      makeInput({ category: "international", unit: "المعادلات", questionCount: 20 })
+    ).questions.filter(question => question.practiceStatus === "local-unofficial");
+    expect(localQuestions.length).toBeGreaterThan(0);
+    const serialized = JSON.stringify(localQuestions);
+    for (const excludedId of [
+      "hindi-2018-19-p01-q1-5",
+      "hindi-2018-19-p02-q1-8",
+      "marwa-g10-p5-q5",
+      "marwa-g10-p12-q5",
+      "marwa-g10-p15-q1",
+    ]) expect(serialized).not.toContain(excludedId);
+    expect(serialized).not.toContain("local-teacher-bank");
+    expect(serialized).not.toContain("sourceFile");
+    expect(serialized).not.toContain("printedPage");
+  });
+
+  it("serves verified open formats and vetted true/false items without leaking source metadata", () => {
     const questions = units.flatMap(unit =>
       ( ["jordan", "international"] as const).flatMap(category =>
         selectBookQuestions(makeInput({ category, unit, questionCount: 20 })).questions
@@ -142,7 +164,10 @@ describe("grade 10 student-book question bank", () => {
     expect(questions.some(question => question.responseType === "numeric")).toBe(true);
     expect(questions.some(question => question.responseType === "short_text")).toBe(true);
     expect(questions.some(question => question.responseType === "constructed_response")).toBe(true);
-    for (const question of questions.filter(item => item.responseType && item.responseType !== "single_choice")) {
+    const trueFalse = selectBookQuestions(makeInput({ category: "jordan", unit: "الدائرة", skills: ["قياس الزوايا بالراديان"] })).questions.find(question => question.responseType === "true_false");
+    expect(trueFalse?.choices).toHaveLength(2);
+    expect(trueFalse?.correctIds).toHaveLength(1);
+    for (const question of questions.filter(item => item.responseType === "numeric" || item.responseType === "short_text" || item.responseType === "constructed_response")) {
       expect(question.choices).toEqual([]);
       expect(question.correctIds).toEqual([]);
       expect(question).not.toHaveProperty("source");
@@ -156,10 +181,9 @@ describe("grade 10 student-book question bank", () => {
       makeInput({ category: "jordan", unit: "المعادلات", questionCount: 20 })
     );
     expect(result.requestedCount).toBe(20);
-    expect(result.availableCount).toBe(11);
-    expect(result.questions).toHaveLength(11);
-    expect(result.notice).toContain("المتاح 11 من 20");
-    expect(new Set(result.questions.map(question => question.id)).size).toBe(11);
+    expect(result.availableCount).toBe(55);
+    expect(result.questions).toHaveLength(20);
+    expect(new Set(result.questions.map(question => question.id)).size).toBe(20);
   });
 
   it("includes only source batches that document the selected year", () => {
@@ -179,7 +203,7 @@ describe("grade 10 student-book question bank", () => {
     const noYearFilter = selectBookQuestions(
       makeInput({ unit: "حساب المثلثات", academicYear: "" })
     );
-    expect(noYearFilter.availableCount).toBe(30);
+    expect(noYearFilter.availableCount).toBe(31);
   });
 
   it("returns only four-option, single-answer questions with verified keys", () => {
@@ -215,8 +239,9 @@ describe("grade 10 student-book question bank", () => {
       "g10-s1-u4-international-q25": "d",
     };
     const mcqs = allQuestions.filter(question => !question.responseType || question.responseType === "single_choice");
-    expect(mcqs).toHaveLength(20);
-    expect(Object.fromEntries(mcqs.map(question => [question.id, question.correctIds[0]]))).toEqual(expectedAnswers);
+    const printedMcqs = mcqs.filter(question => question.id.startsWith("g10-s1-"));
+    expect(printedMcqs).toHaveLength(20);
+    expect(Object.fromEntries(printedMcqs.map(question => [question.id, question.correctIds[0]]))).toEqual(expectedAnswers);
     for (const question of mcqs) {
       expect(["medium", "advanced"]).toContain(question.difficulty);
       expect(question.multiple).toBe(false);
@@ -238,12 +263,12 @@ describe("grade 10 student-book question bank", () => {
     const options = getBookQuestionOptions(
       makeInput({ category: "jordan", unit: "الدائرة" })
     );
-    expect(options.availableCount).toBe(14);
+    expect(options.availableCount).toBe(27);
     expect(options.skills.length).toBeGreaterThan(0);
     expect(
       options.skills.reduce((sum, item) => sum + item.availableCount, 0)
-    ).toBe(14);
-    expect(options.difficultyCounts.medium + options.difficultyCounts.advanced).toBe(14);
+    ).toBe(27);
+    expect(options.difficultyCounts.medium + options.difficultyCounts.advanced).toBe(27);
     expect(options).not.toHaveProperty("source");
     expect(options).not.toHaveProperty("sourcePage");
     expect(options).not.toHaveProperty("url");
@@ -253,6 +278,7 @@ describe("grade 10 student-book question bank", () => {
     const question = selectBookQuestions(
       makeInput({ category: "jordan", unit: "الدائرة" })
     ).questions.find(item => item.id === "g10-s1-u2-jordan-q2");
+    expect(question).toBeDefined();
     expect(question?.figureAlt).toContain("مركزها C");
     expect(question?.figureAlt).toContain("عند N");
   });
@@ -346,7 +372,7 @@ describe("grade 10 student-book question bank", () => {
     );
     expect(pisaOptions.availableCount).toBe(0);
     expect(pisaOptions.skills).toHaveLength(0);
-    expect(pisaOptions.notice).toContain("«أتدرب وأحل المسائل» لم تُفهرس بعد");
+    expect(pisaOptions.notice).toContain("ليست أسئلة PISA منشورة");
 
     const bothSemesters = getBookQuestionOptions(
       makeInput({ category: "pisa", semester: "all" })

@@ -59,7 +59,9 @@ export default function Results() {
           aside={
             <span className="tag is-sand">
               <CircleHelp size={14} />
-              {quiz.origin === "book"
+              {activeQuestions.some(question => question.practiceStatus === "local-unofficial")
+                ? "تدريب محلي غير رسمي"
+                : quiz.origin === "book"
                 ? "اختبار موثق من النطاق المحدد"
                 : quiz.origin === "teacher"
                   ? "تكليف"
@@ -249,6 +251,9 @@ export default function Results() {
                               loading="lazy"
                             />
                           </figure>
+                        )}
+                        {item.question.practiceStatus === "local-unofficial" && (
+                          <span className="tag is-sand">تدريب محلي غير رسمي · ليس اختبارًا دوليًا منشورًا</span>
                         )}
                         <h3>{item.question.prompt}</h3>
                         <p style={{ margin: ".15rem 0", color: "var(--muted)", whiteSpace: "pre-wrap" }}>
