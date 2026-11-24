@@ -41,6 +41,24 @@ describe("grade 10 student-book question bank", () => {
     );
   });
 
+  it("renders local mathematics digits, variables, and trigonometric ratios in Latin notation", () => {
+    const question = selectBookQuestions(
+      makeInput({ category: "international", unit: "الدائرة" })
+    ).questions.find(item => item.id === "marwa-g10-p13-q9");
+    expect(question).toBeDefined();
+    expect(question?.prompt).toContain("4 سم");
+    expect(question?.prompt).toContain("6 سم");
+    expect(question?.prompt).toContain("sin");
+    expect(question?.prompt).not.toMatch(/[٠-٩]/);
+    expect(question?.choices.some(choice => /[٠-٩]/.test(choice.label))).toBe(false);
+
+    const functionQuestion = selectBookQuestions(
+      makeInput({ category: "international", unit: "المعادلات" })
+    ).questions.find(item => item.id === "marwa-g10-p7-q11");
+    expect(functionQuestion?.prompt).toContain("y = |x − 2| + 3");
+    expect(functionQuestion?.prompt).toContain("f(x)=|x|");
+  });
+
   it("maps the new solutions guide only to matching questions in the first two units", () => {
     const evidence = getBookQuestionEvidence();
     const mapped = evidence.filter(

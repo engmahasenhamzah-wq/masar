@@ -48,20 +48,34 @@ const difficultyLabels = {
   very_advanced: "متقدم جدًا",
 } as const;
 
-const bookIconMeanings = [
-  ["نشاط تمهيدي", "يربط التعلم السابق بالتعلم الحالي."],
-  ["نشاط عملي", "نشاط عملي مرتبط بمهارات الدرس."],
-  ["نشاط", "نشاط مرتبط بمحتوى الدرس المعرفي أو المهاري."],
-  ["نشاط فردي", "نشاط يُطبّق بشكل فردي."],
-  ["نشاط جماعي", "نشاط يُطبّق في مجموعات."],
-  ["أبحث", "استخدام شبكة الإنترنت للبحث عن المعلومات."],
-  ["إثراء", "توسّع في المعلومات المرتبطة بمحتوى الدرس."],
-  ["أناقش", "عرض الأفكار وتبادلها مع الزملاء والمعلم."],
-  ["إضاءة", "معلومات إضافية."],
-  ["أشاهد", "عرض فيديو مرتبط بمحتوى الدرس."],
-  ["مشروع", "نشاط تكاملي يوظّف معارف الوحدة ومهاراتها ويُطبّق في مجموعات."],
-  ["مواطنة رقمية", "الإجراءات الواجب اتباعها لتحقيق مبادئ المواطنة الرقمية."],
-  ["المهارات الرقمية", "المهارات التكنولوجية التي سأطبّقها في الوحدة."],
+const htmlTagMeanings = [
+  ["<!DOCTYPE html>", "يبيّن للمتصفح أن الوثيقة مكتوبة بلغة HTML."],
+  ["<html> … </html>", "العنصر الجذر الذي يضم وسوم صفحة الويب، ويحدّد بداية الصفحة ونهايتها."],
+  ["<head> … </head>", "يضم معلومات تعريفية عن الصفحة، ولا يظهر محتواه مباشرةً للمستخدم."],
+  ["<title> … </title>", "يحدّد عنوان الصفحة الذي يظهر في تبويب المتصفح."],
+  ["<body> … </body>", "يضم محتوى صفحة الويب الظاهر، مثل العناوين والفقرات والروابط والصور."],
+  ["<h1> … </h1> إلى <h6> … </h6>", "وسوم العناوين؛ يبدأ التسلسل بالعنوان الأعلى مستوىً <h1> وينتهي بالأدنى <h6>."],
+  ["<p> … </p>", "يُستخدم لكتابة فقرة نصية."],
+  ["<br>", "ينقل النص إلى سطر جديد؛ عنصر فارغ لا يحتاج إلى وسم إغلاق."],
+  ["<hr>", "يُظهر فاصلًا أفقيًا؛ يَرِد في أسئلة الكتاب ضمن أمثلة الوسوم التي لا تحتاج إلى وسم إغلاق."],
+  ["<b> … </b>", "يعرض النص بخط غامق."],
+  ["<i> … </i>", "يعرض النص بخط مائل."],
+  ["<u> … </u>", "يعرض النص مسطرًا."],
+  ["<sub> … </sub>", "يكتب النص أسفل السطر، مثل الرموز في بعض المعادلات الكيميائية."],
+  ["<sup> … </sup>", "يكتب النص أعلى السطر، مثل الأسس."],
+  ["<del> … </del>", "يظهر النص كأنه محذوف ومشطوب بخط."],
+  ["<small> … </small>", "يعرض النص بحجم أصغر."],
+  ["<!-- تعليق -->", "يضيف تعليقًا داخل الكود لا يظهر في صفحة المتصفح."],
+  ["<ul> … </ul>", "ينشئ قائمة نقطية غير مرتبة؛ تضاف عناصرها باستخدام <li>."],
+  ["<ol> … </ol>", "ينشئ قائمة مرتبة أو مرقمة؛ تضاف عناصرها باستخدام <li>."],
+  ["<li> … </li>", "يضيف عنصرًا إلى قائمة."],
+  ["<img>", "يضمّن صورة في الصفحة، وهو عنصر لا يحتاج إلى وسم إغلاق."],
+  ["<a> … </a>", "ينشئ ارتباطًا تشعبيًا للتنقل بين الصفحات."],
+  ["<video> … </video>", "يضيف فيديو إلى صفحة الويب."],
+  ["<Audio> … </Audio>", "يضيف ملفًا صوتيًا إلى الصفحة؛ يظهر اسم الوسم بهذا الشكل في مثال الكتاب."],
+  ["<table> … </table>", "يعرّف جدولًا."],
+  ["<tr> … </tr>", "يعرّف صفًا في الجدول."],
+  ["<td> … </td>", "يعرّف خلية بيانات في الجدول."],
 ] as const;
 
 function choiceId(choice: BankChoice): string {
@@ -284,7 +298,7 @@ export default function DigitalSkills() {
       {view === "lab" && <div className="digital-lab-grid"><section className="surface-card"><div className="learning-meta"><span className="track-icon"><Binary size={19}/></span><span className="tag is-sand">حساب محلي</span></div><h2>محول عشري ↔ ثنائي</h2><p>للأعداد الصحيحة غير السالبة؛ لا تُرسل المدخلات إلى خدمة خارجية.</p><div className="form-field"><label htmlFor="decimal-input">عدد عشري</label><input id="decimal-input" type="number" min="0" step="1" value={decimal} onChange={event => setDecimal(event.target.value)}/></div><button className="btn btn-primary" type="button" onClick={convert}>حوّلي إلى ثنائي</button>{binary && <p className="conversion-result" role="status">{decimal}₁₀ = <strong>{binary}</strong></p>}<p className="form-help">مثال: 25₁₀ = 11001₂.</p></section>
         <section className="surface-card"><div className="learning-meta"><span className="track-icon"><ExternalLink size={19}/></span><span className="tag is-sand">مواقع خارجية</span></div><h2>محرر نصوص عبر الإنترنت</h2><p>يفتح هذا الرابط موقعًا خارجيًا؛ يُدار المحتوى أو يُرسل وفق طريقة عمل ذلك الموقع. لا نضمن خصوصيته، لذا لا تكتبي فيه معلومات حساسة أو شخصية.</p><a className="btn btn-secondary" href="https://onlinenotepad.net/app/" target="_blank" rel="noopener noreferrer">فتح Online Notepad <ExternalLink size={16}/></a><h2>NotebookLM</h2><p>يمكنك رفع الكتاب أو المحتوى يدويًا بنفسك داخل NotebookLM. لا يوجد توليد آلي للمحتوى ولا رفع تلقائي إلى Google من هذه الصفحة.</p><a className="btn btn-secondary" href="https://notebooklm.google.com/" target="_blank" rel="noopener noreferrer">فتح NotebookLM <ExternalLink size={16}/></a></section></div>}
 
-      {view === "tags" && <section className="surface-card digital-workspace"><PageHeading eyebrow="مفتاح الكتاب" title="دلالات أيقونات الكتاب" description="قائمة أيقونات الأنشطة كما يعرّفها مفتاح كتاب المهارات الرقمية."/><div className="digital-glossary">{bookIconMeanings.map(([term, meaning]) => <article className="digital-glossary-item" key={term}><h3>{term}</h3><p>{meaning}</p></article>)}</div></section>}
+      {view === "tags" && <section className="surface-card digital-workspace"><PageHeading eyebrow="HTML في الكتاب" title="وسوم HTML ومعانيها" description="وسوم HTML التي يعرضها الكتاب في أمثلته وأنشطته، مع وظيفة كل وسم."/><div className="digital-glossary">{htmlTagMeanings.map(([tag, meaning]) => <article className="digital-glossary-item" key={tag}><h3><code dir="ltr" className="html-tag-token">{tag}</code></h3><p>{meaning}</p></article>)}</div></section>}
       {view === "notebook" && <section className="surface-card digital-workspace"><PageHeading eyebrow="دفتر محلي" title="ملاحظاتي الرقمية" description="تُحفظ الملاحظات في تخزين المتصفح على هذا الجهاز فقط؛ لا تُرسل إلى قاعدة البيانات."/><label htmlFor="digital-notes">ملاحظاتك</label><textarea id="digital-notes" rows={12} value={notes} onChange={event => { setNotes(event.target.value); setSaved(false); }} placeholder="اكتبي فكرة أو سؤالًا لمراجعته لاحقًا…"/><div className="hero-actions"><button className="btn btn-primary" type="button" onClick={() => { localStorage.setItem("masar.digital-notes", notes); setSaved(true); }}>حفظ على هذا الجهاز</button><button className="btn btn-quiet" type="button" onClick={() => { setNotes(""); localStorage.removeItem("masar.digital-notes"); setSaved(true); }}>مسح الملاحظات</button></div>{saved && <p className="success-message" role="status">تم تحديث دفتر الملاحظات المحلي.</p>}</section>}
     </div>
   </SiteFrame>;

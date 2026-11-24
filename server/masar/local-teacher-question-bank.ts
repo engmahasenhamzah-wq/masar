@@ -37,9 +37,32 @@ type InternalLocalQuestion = BookPracticeQuestion & {
 const unitName = (raw: string) => raw.replace(/^الوحدة\s*[١٢٣٤1-4]+\s*:\s*/, "");
 const rawRows = localTeacherRows as unknown as RawTeacherRow[];
 
+const westernDigits: Record<string, string> = {
+  "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4",
+  "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9",
+};
+const latinTrigNames: Array<[string, string]> = [
+  ["جتا", "cos"], ["جا", "sin"], ["ظتا", "cot"],
+  ["ظا", "tan"], ["قتا", "csc"], ["قا", "sec"],
+];
+
+function latinizeMathNotation(value: string): string {
+  let result = value.replace(/[٠-٩]/g, digit => westernDigits[digit]);
+  for (const [arabic, latin] of latinTrigNames) {
+    const token = new RegExp(`(^|[^\\p{L}_])${arabic}(?=$|[^\\p{L}_])`, "gu");
+    result = result.replace(token, (_match, prefix: string) => `${prefix}${latin}`);
+  }
+  result = result.replace(/(^|[^\p{L}_])د(?=\s*\()/gu, "$1f");
+  for (const [arabic, latin] of [["س", "x"], ["ص", "y"]] as const) {
+    const variable = new RegExp(`(^|[^\\p{L}_])${arabic}(?=$|[^\\p{L}_])`, "gu");
+    result = result.replace(variable, (_match, prefix: string) => `${prefix}${latin}`);
+  }
+  return result;
+}
+
 export const localTeacherQuestions: InternalLocalQuestion[] = rawRows.map(row => {
   const isChoice = row.response_type === "single_choice" || row.response_type === "multiple_choice" || row.response_type === "true_false";
-  const choices = isChoice ? row.choices.map(choice => ({ id: choice.id, label: choice.text })) : [];
+  const choices = isChoice ? row.choices.map(choice => ({ id: choice.id, label: latinizeMathNotation(choice.text) })) : [];
   const correctIds = isChoice && row.correct_answer
     ? choices.filter(choice => choice.id === row.correct_answer).map(choice => choice.id)
     : [];
@@ -59,14 +82,14 @@ export const localTeacherQuestions: InternalLocalQuestion[] = rawRows.map(row =>
     difficulty: "medium",
     practiceStatus: "local-unofficial",
     responseType: row.response_type === "true_false" ? "true_false" : isChoice ? "single_choice" : "constructed_response",
-    prompt: row.prompt,
+    prompt: latinizeMathNotation(row.prompt),
     choices,
     correctIds,
     multiple: false,
     explanation: isChoice
-      ? (row.explanation ?? "تم التحقق من مفتاح الاختيار ضمن المراجعة المحلية.")
-      : (row.explanation ?? "هذا السؤال للمراجعة الذاتية، ولا يدخل في الدرجة الآلية."),
-    ...(isChoice ? {} : (row.correct_answer ? { modelAnswer: row.correct_answer } : {})),
+      ? latinizeMathNotation(row.explanation ?? "تم التحقق من مفتاح الاختيار ضمن المراجعة المحلية.")
+      : latinizeMathNotation(row.explanation ?? "هذا السؤال للمراجعة الذاتية، ولا يدخل في الدرجة الآلية."),
+    ...(isChoice ? {} : (row.correct_answer ? { modelAnswer: latinizeMathNotation(row.correct_answer) } : {})),
     skill: row.topic,
     unit,
     academicYear: row._sourceYear || null,
