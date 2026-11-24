@@ -117,7 +117,7 @@ describe("grade 10 student-book question bank", () => {
     expect(equations.availableCount).toBeGreaterThan(4);
     expect(equations.questions.every(question => question.choices.length === 4 && question.correctIds.length === 1)).toBe(true);
     expect(equations.questions.filter(question => question.practiceStatus === "generated-not-official").length).toBeGreaterThan(0);
-    expect(equations.notice).toContain("تدريبيًا غير رسمي");
+    expect(equations.notice).toContain("تم تجهيز");
     expect(selectBookQuestions(makeInput({ category: "pisa", unit: "الدائرة" })).availableCount).toBeGreaterThan(0);
     for (const unit of ["حساب المثلثات", "تطبيقات المثلثات"]) {
       expect(selectBookQuestions(makeInput({ category: "pisa", unit })).questions.every(question => question.practiceStatus !== "generated-not-official")).toBe(true);
@@ -350,7 +350,7 @@ describe("grade 10 student-book question bank", () => {
     );
     expect(pisaOptions.availableCount).toBeGreaterThan(0);
     expect(pisaOptions.skills.length).toBeGreaterThan(0);
-    expect(pisaOptions.notice).toContain("غير رسمي");
+    expect(pisaOptions.notice).toContain("التدريب السياقي");
 
     const bothSemesters = getBookQuestionOptions(
       makeInput({ category: "pisa", semester: "all" })

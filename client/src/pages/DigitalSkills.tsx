@@ -48,6 +48,22 @@ const difficultyLabels = {
   very_advanced: "متقدم جدًا",
 } as const;
 
+const bookIconMeanings = [
+  ["نشاط تمهيدي", "يربط التعلم السابق بالتعلم الحالي."],
+  ["نشاط عملي", "نشاط عملي مرتبط بمهارات الدرس."],
+  ["نشاط", "نشاط مرتبط بمحتوى الدرس المعرفي أو المهاري."],
+  ["نشاط فردي", "نشاط يُطبّق بشكل فردي."],
+  ["نشاط جماعي", "نشاط يُطبّق في مجموعات."],
+  ["أبحث", "استخدام شبكة الإنترنت للبحث عن المعلومات."],
+  ["إثراء", "توسّع في المعلومات المرتبطة بمحتوى الدرس."],
+  ["أناقش", "عرض الأفكار وتبادلها مع الزملاء والمعلم."],
+  ["إضاءة", "معلومات إضافية."],
+  ["أشاهد", "عرض فيديو مرتبط بمحتوى الدرس."],
+  ["مشروع", "نشاط تكاملي يوظّف معارف الوحدة ومهاراتها ويُطبّق في مجموعات."],
+  ["مواطنة رقمية", "الإجراءات الواجب اتباعها لتحقيق مبادئ المواطنة الرقمية."],
+  ["المهارات الرقمية", "المهارات التكنولوجية التي سأطبّقها في الوحدة."],
+] as const;
+
 function choiceId(choice: BankChoice): string {
   return typeof choice === "string" ? choice : choice.id;
 }
@@ -146,7 +162,6 @@ export default function DigitalSkills() {
   const [testDifficulty, setTestDifficulty] = useState<BankQuestion["difficulty"]>("medium");
   const [questionCount, setQuestionCount] = useState(10);
   const [testRun, setTestRun] = useState<TestRun | null>(null);
-  const [modelByScope, setModelByScope] = useState<Record<string, number>>({});
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [testNotice, setTestNotice] = useState("");
 
@@ -155,14 +170,16 @@ export default function DigitalSkills() {
     if (fromUrl && lessons.some(item => item.id === fromUrl)) setLessonId(fromUrl);
   }, [query]);
 
-  const modelScope = testLesson !== "الكل" ? testLesson : testUnit;
-  const lessonModel = modelByScope[modelScope] ?? 0;
   const testCandidates = useMemo(() => lessons
     .filter(item => testUnit === "الكل" || item.unit === testUnit)
     .filter(item => testLesson === "الكل" || item.id === testLesson)
     .flatMap(item => item.questions)
     .filter(question => question.difficulty === testDifficulty)
     .filter(question => question.response_type === "single_choice" && choicesFor(question).length === 4 && question.answer !== undefined && question.answer !== null), [testUnit, testLesson, testDifficulty]);
+
+  useEffect(() => {
+    setQuestionCount(current => Math.min(current, Math.max(1, testCandidates.length)));
+  }, [testCandidates.length]);
 
   const convert = () => {
     const number = Number(decimal);
@@ -176,7 +193,6 @@ export default function DigitalSkills() {
       return;
     }
     const pool = [...testCandidates];
-    setModelByScope(current => ({ ...current, [modelScope]: ((current[modelScope] ?? 0) % 8) + 1 }));
     for (let index = pool.length - 1; index > 0; index--) {
       const swapIndex = Math.floor(Math.random() * (index + 1));
       [pool[index], pool[swapIndex]] = [pool[swapIndex], pool[index]];
@@ -207,7 +223,7 @@ export default function DigitalSkills() {
 
   return <SiteFrame active="digital-skills">
     <div className="page-container digital-page" dir="rtl">
-      <PageHeading eyebrow="الصف العاشر · الفصل الدراسي الأول" title="المهارات الرقمية" description="تدريب محلي من أسئلة موثقة من دروس الكتاب؛ تُعرض في الاختبار الأسئلة ذات أربعة بدائل ومفتاح إجابة موثق فقط." aside={<span className="tag is-sand"><ShieldCheck size={15}/> محتوى محلي</span>} />
+          <PageHeading eyebrow="الصف العاشر · الفصل الدراسي الأول" title="المهارات الرقمية" description="اختاري درسًا للمراجعة أو التدريب، ثم تابعي نتيجتك وخطوات الحل." aside={<span className="tag is-sand"><ShieldCheck size={15}/> دروس الكتاب</span>} />
       <section className="surface-card digital-profile" aria-label="بيانات المسار">
         <span><strong>الطالبة:</strong> {siteInfo.studentName}</span>
         <span><strong>المدرسة:</strong> {siteInfo.schoolName}</span>
@@ -219,7 +235,7 @@ export default function DigitalSkills() {
 
       {view === "overview" && <>
         <section className="digital-intro">
-          <div><span className="eyebrow"><span className="eyebrow-line"/> 11 درسًا · نماذج اختيار رباعي موثقة</span><h2>خطوة رقمية، ومهارة قابلة للتطبيق</h2><p>اختاري درسًا لمراجعة ملخصه وخريطته الذهنية، أو ابدئي اختبارًا محليًا وفق الوحدة والمستوى. إجاباتك لا تُرسل إلى قاعدة البيانات.</p><div className="hero-actions"><Link className="btn btn-primary" href="/digital-skills/summaries">استكشفي الملخصات <ArrowUpLeft size={17}/></Link><Link className="btn btn-secondary" href="/digital-skills/tests">ابدئي اختبارًا <Check size={17}/></Link></div></div>
+          <div><span className="eyebrow"><span className="eyebrow-line"/> وحدتان · 11 درسًا</span><h2>خطوة رقمية، ومهارة قابلة للتطبيق</h2><p>اختاري درسًا لمراجعة ملخصه وخريطته الذهنية، أو ابدئي اختبارًا حسب الوحدة والدرس والمستوى.</p><div className="hero-actions"><Link className="btn btn-primary" href="/digital-skills/summaries">استكشفي الملخصات <ArrowUpLeft size={17}/></Link><Link className="btn btn-secondary" href="/digital-skills/tests">ابدئي اختبارًا <Check size={17}/></Link></div></div>
           <div className="digital-illustration" aria-hidden="true"><Binary size={58}/><span>01</span><span>010</span><Code2 size={35}/></div>
         </section>
         <section className="section-block"><div className="section-heading"><div><div className="eyebrow"><span className="eyebrow-line"/> وحدتا الفصل الأول</div><h2>اختاري الوحدة والدرس</h2></div></div><div className="digital-unit-grid">{units.map(name => <article className="surface-card digital-unit" key={name}><span className="track-icon"><BookOpen size={21}/></span><h3>{name}</h3><p>{lessons.filter(item => item.unit === name).length} دروس</p><div className="digital-lesson-list">{lessons.filter(item => item.unit === name).map(item => <Link key={item.id} href={`/digital-skills/summaries?lesson=${item.id}`} className="digital-lesson-link"><span>{item.lesson}</span><small>الملخص والخريطة</small></Link>)}</div></article>)}</div></section>
@@ -227,18 +243,18 @@ export default function DigitalSkills() {
       </>}
 
       {view === "tests" && <section className="surface-card digital-workspace">
-        <PageHeading eyebrow="بنك أسئلة المهارات الرقمية" title="اختبار محلي" description="حددي نطاقًا ومستوى وعددًا لا يتجاوز 20 سؤالًا. كل سؤال معروض اختيار واحد من أربعة بدائل ومفتاحه موثق في بنك الدرس. تتغير الأسئلة والبدائل بين المحاولات؛ النماذج الثمانية تنويعات من البنك المتاح وليست بنوكًا مستقلة." />
+          <PageHeading eyebrow="بنك أسئلة المهارات الرقمية" title="اختبار الدرس" description="اختاري الوحدة والدرس والمستوى، ثم حددي عددًا لا يتجاوز الأسئلة المتاحة في الدرس. يتغير ترتيب الأسئلة والبدائل بين المحاولات." />
         <div className="form-grid">
           <div className="form-field"><label htmlFor="digital-unit">الوحدة</label><select id="digital-unit" value={testUnit} onChange={event => { setTestUnit(event.target.value); setTestLesson("الكل"); setTestRun(null); }}><option value="الكل">كل الوحدات</option>{units.map(unit => <option key={unit} value={unit}>{unit}</option>)}</select></div>
           <div className="form-field"><label htmlFor="digital-lesson">الدرس</label><select id="digital-lesson" value={testLesson} onChange={event => { setTestLesson(event.target.value); setTestRun(null); }}><option value="الكل">كل دروس النطاق</option>{lessons.filter(item => testUnit === "الكل" || item.unit === testUnit).map(item => <option key={item.id} value={item.id}>{item.lesson}</option>)}</select></div>
           <div className="form-field"><label htmlFor="digital-difficulty">المستوى</label><select id="digital-difficulty" value={testDifficulty} onChange={event => { setTestDifficulty(event.target.value as BankQuestion["difficulty"]); setTestRun(null); }}><option value="medium">متوسط</option><option value="advanced">متقدم</option><option value="very_advanced">متقدم جدًا</option></select></div>
-          <div className="form-field"><label htmlFor="digital-count">عدد الأسئلة (1–20)</label><input id="digital-count" type="number" min={1} max={20} step={1} value={questionCount} onChange={event => setQuestionCount(Math.min(20, Math.max(1, Number(event.target.value) || 1)))} /></div>
+          <div className="form-field"><label htmlFor="digital-count">عدد الأسئلة</label><input id="digital-count" type="number" min={1} max={Math.min(20, Math.max(1, testCandidates.length))} step={1} value={questionCount} onChange={event => setQuestionCount(Math.min(20, Math.max(1, Math.min(testCandidates.length || 1, Number(event.target.value) || 1))))} /></div>
         </div>
-        <p className="form-help">المتاح حاليًا في النطاق والمستوى: {testCandidates.length} سؤالًا رباعي الخيارات بمفتاح موثق. النماذج المتغيرة: 8؛ المحاولة الحالية {lessonModel || "—"}/8. إذا كان البنك أصغر من العدد المطلوب، يعرض كل الأسئلة المؤهلة دون تكرار.</p>
+        <p className="form-help">الأسئلة المتاحة في هذا النطاق والمستوى: {testCandidates.length}. يعرض الاختبار جميع الأسئلة المتاحة إذا كان العدد المحدد أكبر من عددها.</p>
         <button className="btn btn-primary" type="button" onClick={startTest}>إنشاء اختبار محلي <Sparkles size={17}/></button>
         {testNotice && <p className="inline-notice" role="status">{testNotice}</p>}
         {testRun && <div className="digital-test-run" aria-live="polite">
-          <h2>أسئلة الاختبار <span className="tag">النموذج {lessonModel}/8 · {testRun.questions.length} سؤالًا</span></h2>
+          <h2>أسئلة الاختبار <span className="tag">{testRun.questions.length} سؤالًا</span></h2>
           {testRun.questions.map((question, index) => {
             const questionChoices = choicesFor(question);
             const isChoice = question.response_type === "single_choice" || question.response_type === "true_false";
@@ -268,20 +284,7 @@ export default function DigitalSkills() {
       {view === "lab" && <div className="digital-lab-grid"><section className="surface-card"><div className="learning-meta"><span className="track-icon"><Binary size={19}/></span><span className="tag is-sand">حساب محلي</span></div><h2>محول عشري ↔ ثنائي</h2><p>للأعداد الصحيحة غير السالبة؛ لا تُرسل المدخلات إلى خدمة خارجية.</p><div className="form-field"><label htmlFor="decimal-input">عدد عشري</label><input id="decimal-input" type="number" min="0" step="1" value={decimal} onChange={event => setDecimal(event.target.value)}/></div><button className="btn btn-primary" type="button" onClick={convert}>حوّلي إلى ثنائي</button>{binary && <p className="conversion-result" role="status">{decimal}₁₀ = <strong>{binary}</strong></p>}<p className="form-help">مثال: 25₁₀ = 11001₂.</p></section>
         <section className="surface-card"><div className="learning-meta"><span className="track-icon"><ExternalLink size={19}/></span><span className="tag is-sand">مواقع خارجية</span></div><h2>محرر نصوص عبر الإنترنت</h2><p>يفتح هذا الرابط موقعًا خارجيًا؛ يُدار المحتوى أو يُرسل وفق طريقة عمل ذلك الموقع. لا نضمن خصوصيته، لذا لا تكتبي فيه معلومات حساسة أو شخصية.</p><a className="btn btn-secondary" href="https://onlinenotepad.net/app/" target="_blank" rel="noopener noreferrer">فتح Online Notepad <ExternalLink size={16}/></a><h2>NotebookLM</h2><p>يمكنك رفع الكتاب أو المحتوى يدويًا بنفسك داخل NotebookLM. لا يوجد توليد آلي للمحتوى ولا رفع تلقائي إلى Google من هذه الصفحة.</p><a className="btn btn-secondary" href="https://notebooklm.google.com/" target="_blank" rel="noopener noreferrer">فتح NotebookLM <ExternalLink size={16}/></a></section></div>}
 
-      {view === "tags" && <section className="surface-card digital-workspace"><PageHeading eyebrow="مراجعة سريعة من مصطلحات الدروس" title="معاني الوسوم" description="تعريفات موجزة لمفاهيم ووسوم وردت في دروس الكتاب الرقمية؛ راجعي صفحات الدرس للتفصيل."/><div className="digital-glossary">{[
-        ["وسم HTML", "تعليمة محاطة بأقواس زاوية تحدد عنصرًا أو وظيفته في صفحة الويب."],
-        ["<html>", "العنصر الجذر الذي يضم محتوى الصفحة."],
-        ["<head>", "قسم المعلومات التعريفية للصفحة."],
-        ["<title>", "يحدد عنوان الصفحة الذي يظهر في تبويب المتصفح."],
-        ["<body>", "يضم المحتوى المرئي للصفحة."],
-        ["<p>", "وسم إنشاء فقرة نصية."],
-        ["<br>", "عنصر فارغ لترك سطر جديد، ولا يحتاج وسم نهاية."],
-        ["<img>", "عنصر عرض صورة؛ تحدد الخاصية src مسارها وalt وصفها البديل."],
-        ["<a> وhref", "عنصر ارتباط تشعبي؛ تحدد href وجهة الانتقال."],
-        ["<table>, <tr>, <th>, <td>", "وسوم بنية الجدول: الحاوية، الصف، خلية العنوان، وخلية البيانات."],
-        ["<audio> و<video>", "وسمان يدعمان إدراج ملفات الصوت والفيديو في HTML5."],
-        ["تعليق HTML", "نص توضيحي داخل <!-- و --> لا يظهر ضمن محتوى الصفحة."],
-      ].map(([term, meaning]) => <article className="digital-glossary-item" key={term}><h3 dir="ltr">{term}</h3><p>{meaning}</p></article>)}</div><p className="form-help">المصطلحات مستخلصة من ملخصات الدروس 6–11 وملفات فهرستها، وليست قائمة حرفية شاملة لكل وسوم الكتاب.</p></section>}
+      {view === "tags" && <section className="surface-card digital-workspace"><PageHeading eyebrow="مفتاح الكتاب" title="دلالات أيقونات الكتاب" description="قائمة أيقونات الأنشطة كما يعرّفها مفتاح كتاب المهارات الرقمية."/><div className="digital-glossary">{bookIconMeanings.map(([term, meaning]) => <article className="digital-glossary-item" key={term}><h3>{term}</h3><p>{meaning}</p></article>)}</div></section>}
       {view === "notebook" && <section className="surface-card digital-workspace"><PageHeading eyebrow="دفتر محلي" title="ملاحظاتي الرقمية" description="تُحفظ الملاحظات في تخزين المتصفح على هذا الجهاز فقط؛ لا تُرسل إلى قاعدة البيانات."/><label htmlFor="digital-notes">ملاحظاتك</label><textarea id="digital-notes" rows={12} value={notes} onChange={event => { setNotes(event.target.value); setSaved(false); }} placeholder="اكتبي فكرة أو سؤالًا لمراجعته لاحقًا…"/><div className="hero-actions"><button className="btn btn-primary" type="button" onClick={() => { localStorage.setItem("masar.digital-notes", notes); setSaved(true); }}>حفظ على هذا الجهاز</button><button className="btn btn-quiet" type="button" onClick={() => { setNotes(""); localStorage.removeItem("masar.digital-notes"); setSaved(true); }}>مسح الملاحظات</button></div>{saved && <p className="success-message" role="status">تم تحديث دفتر الملاحظات المحلي.</p>}</section>}
     </div>
   </SiteFrame>;

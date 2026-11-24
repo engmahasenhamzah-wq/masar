@@ -64,18 +64,6 @@ function Brand() {
   );
 }
 
-export function PrototypeNotice() {
-  return (
-    <div className="prototype-notice" role="note">
-      <span className="notice-dot" aria-hidden="true" />
-      <span>
-        <strong>مسار · نسخة تطوير</strong> — أسئلة الصف العاشر المتاحة موثقة، ولا
-        تُحفظ نتائج المحاولة في حساب؛ الحسابات والواجبات تحتاج مصادقة وصلاحيات.
-      </span>
-    </div>
-  );
-}
-
 export function SiteFrame({
   children,
   active,
@@ -220,7 +208,6 @@ export function SiteFrame({
           </div>
         </div>
       </header>
-      <PrototypeNotice />
       <main id="main-content" className="page-main" tabIndex={-1}>
         {children}
       </main>
@@ -236,7 +223,7 @@ export function SiteFrame({
               إدارة الموقع <span className="preview-label">معاينة</span>
             </Link>
           </div>
-          <p className="footer-caption">مسار · نموذج أولي تعليمي</p>
+          <p className="footer-caption">مسار · خطوة بخطوة نحو فهم أعمق</p>
         </div>
       </footer>
     </div>

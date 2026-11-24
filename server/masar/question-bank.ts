@@ -767,8 +767,8 @@ export function getBookQuestionOptions(
     skills: Array.from(skillCounts, ([name, counts]) => ({ name, ...counts })),
     notice: candidates.length
       ? input.category === "pisa"
-        ? "مسار تدريبي غير رسمي يضم بنكًا محليًا مولّدًا وأسئلة رباعية من المسارين الدولي والأردني عند عدم وجود وسم PISA؛ لا تُعرض كمواد PISA رسمية."
-        : "المهارات والمستويات مستخرجة من أسئلة الاختيار الرباعي ذات الإجابة الواحدة الموثقة في النطاق المحدد فقط."
+        ? "تم تجهيز أسئلة التدريب السياقي المطابقة للوحدة والمهارات التي اخترتها."
+        : "تم تجهيز الأسئلة المطابقة للوحدة والمهارات التي اخترتها."
       : emptyNotice(input, scopeMatches(input)),
   };
 }
@@ -781,15 +781,15 @@ function emptyNotice(input: SelfTestOptionsInput, hasMatchingScope: boolean): st
     return "المحتوى الموثق المتاح للصف العاشر في هذه النسخة يخص الفصل الأول فقط؛ اختاري الفصل الأول.";
   }
   if (input.category === "pisa") {
-    return "لا توجد أسئلة اختيار رباعي مؤهلة في هذه الوحدة. مسار التدريب لا يمثل أسئلة PISA رسمية؛ ويضم عند توفرها تدريبات محلية وأسئلة من المسارين الدولي والأردني غير الموسومة PISA.";
+    return "لا توجد أسئلة تدريب سياقي متاحة في الوحدة المختارة حاليًا.";
   }
   if (!hasMatchingScope) {
     return `لا توجد أسئلة مطبوعة تطابق الصف${academicYearLabel} والفصل وسنة الطبعة ورقمها والوحدة المحددة. لم نستخدم مادة من نطاق آخر.`;
   }
   if (input.category === "international") {
-    return `لا توجد أسئلة موثقة في هذا المسار لهذه الوحدة${academicYearLabel}. لم نخلط الوحدات أو نحوّل سؤالًا مفتوحًا إلى خيارات.`;
+    return `لا توجد أسئلة متاحة لهذا المسار في الوحدة المختارة${academicYearLabel}.`;
   }
-  return `لا توجد أسئلة موثقة تطابق النطاق المحدد${academicYearLabel}. لم نُنشئ أسئلة أو خيارات بديلة.`;
+  return `لا توجد أسئلة متاحة تطابق النطاق المحدد${academicYearLabel}.`;
 }
 
 function shuffleCopy<T>(items: readonly T[], random: () => number): T[] {
@@ -850,17 +850,12 @@ export function selectBookQuestions(
   if (scopedQuestions.length === 0) {
     notice = emptyNotice(input, hasMatchingScope);
   } else if (candidates.length === 0) {
-    notice =
-      input.category === "pisa"
-        ? emptyNotice(input, hasMatchingScope)
-        : "لا توجد أسئلة موثقة تطابق المهارات ومستوى الصعوبة المحددين في هذه الوحدة.";
+    notice = "لا توجد أسئلة تطابق المهارات ومستوى الصعوبة المحددين في هذه الوحدة.";
   } else if (questions.length < input.questionCount) {
     notice =
       `المتاح ${questions.length} من ${input.questionCount} سؤالًا مطلوبًا لهذا النطاق. لم نكمل العدد من وحدة أو مسار أو مصدر آخر.`;
   } else {
-    notice = input.category === "pisa"
-      ? `تم تجهيز ${questions.length} سؤالًا تدريبيًا غير رسمي؛ قد يضم المسار أسئلة من الدولي والأردني غير الموسومة PISA.`
-      : `تم تجهيز ${questions.length} سؤالًا من النطاق المحدد فقط.`;
+    notice = `تم تجهيز ${questions.length} سؤالًا من النطاق المحدد.`;
   }
 
   return {
