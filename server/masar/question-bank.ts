@@ -10,6 +10,7 @@ import type {
 } from "../../shared/masar";
 import { verifiedOpenQuestions } from "./verified-open-question-bank";
 import { localTeacherQuestions } from "./local-teacher-question-bank";
+import { generatedPisaPracticeBank } from "./pisa-practice-bank";
 
 const SOURCE_DOCUMENT_ID = "g10-student-book-sem1-edition2-2026-1447";
 const SOURCE_FILE = "كتابالطالبلمادةالرياضياتالصفالعاشرالفصلالأول.pdf";
@@ -638,6 +639,17 @@ const ingestedOpenQuestionBank: InternalBookQuestion[] = verifiedOpenQuestions.m
 const completeQuestionBank: InternalBookQuestion[] = [
   ...bookQuestionBank,
   ...ingestedOpenQuestionBank,
+  ...generatedPisaPracticeBank.map(({ sourceGuidePage: _sourceGuidePage, ...question }) => ({
+    ...sourceDefaults,
+    ...question,
+    grade: "10" as const,
+    academicYear: SOLUTIONS_ACADEMIC_YEAR,
+    editionYear: null,
+    editionNumber: null,
+    semester: "1" as const,
+    additionalCategories: [],
+    source: { documentId: SOLUTIONS_DOCUMENT_ID, fileName: SOLUTIONS_SOURCE_FILE, edition: SOLUTIONS_ACADEMIC_YEAR, printedPage: _sourceGuidePage, section: "تدريب محلي غير رسمي" as const, questionNumber: question.id },
+  })),
   ...localTeacherQuestions.map(question => ({
     ...sourceDefaults,
     ...question,
@@ -710,8 +722,11 @@ function questionsInScope(input: SelfTestOptionsInput): InternalBookQuestion[] {
   if (!scopeMatches(input)) return [];
   return completeQuestionBank.filter(
     question =>
-      (question.category === input.category ||
-        question.additionalCategories?.includes(input.category)) &&
+      (input.category === "pisa"
+        ? question.category === "pisa" || question.category === "international" || question.category === "jordan"
+        : question.category === input.category || question.additionalCategories?.includes(input.category)) &&
+      (!question.responseType || question.responseType === "single_choice") &&
+      question.choices.length === 4 && question.correctIds.length === 1 &&
       question.unit === input.unit &&
       (!input.academicYear ||
         question.academicYear === input.academicYear ||
@@ -751,7 +766,9 @@ export function getBookQuestionOptions(
     difficultyCounts: overallCounts,
     skills: Array.from(skillCounts, ([name, counts]) => ({ name, ...counts })),
     notice: candidates.length
-      ? "المهارات والمستويات مستخرجة من الأسئلة الموثقة في النطاق المحدد فقط، وتشمل الأسئلة المفتوحة."
+      ? input.category === "pisa"
+        ? "مسار تدريبي غير رسمي يضم بنكًا محليًا مولّدًا وأسئلة رباعية من المسارين الدولي والأردني عند عدم وجود وسم PISA؛ لا تُعرض كمواد PISA رسمية."
+        : "المهارات والمستويات مستخرجة من أسئلة الاختيار الرباعي ذات الإجابة الواحدة الموثقة في النطاق المحدد فقط."
       : emptyNotice(input, scopeMatches(input)),
   };
 }
@@ -764,7 +781,7 @@ function emptyNotice(input: SelfTestOptionsInput, hasMatchingScope: boolean): st
     return "المحتوى الموثق المتاح للصف العاشر في هذه النسخة يخص الفصل الأول فقط؛ اختاري الفصل الأول.";
   }
   if (input.category === "pisa") {
-    return "لا توجد محاكاة سياقية موثقة لهذه الوحدة. البنود المحلية المعروضة في هذا المسار موسومة صراحةً بأنها تدريب غير رسمي وليست أسئلة PISA منشورة.";
+    return "لا توجد أسئلة اختيار رباعي مؤهلة في هذه الوحدة. مسار التدريب لا يمثل أسئلة PISA رسمية؛ ويضم عند توفرها تدريبات محلية وأسئلة من المسارين الدولي والأردني غير الموسومة PISA.";
   }
   if (!hasMatchingScope) {
     return `لا توجد أسئلة مطبوعة تطابق الصف${academicYearLabel} والفصل وسنة الطبعة ورقمها والوحدة المحددة. لم نستخدم مادة من نطاق آخر.`;
@@ -841,7 +858,9 @@ export function selectBookQuestions(
     notice =
       `المتاح ${questions.length} من ${input.questionCount} سؤالًا مطلوبًا لهذا النطاق. لم نكمل العدد من وحدة أو مسار أو مصدر آخر.`;
   } else {
-    notice = `تم تجهيز ${questions.length} سؤالًا من النطاق المحدد فقط.`;
+    notice = input.category === "pisa"
+      ? `تم تجهيز ${questions.length} سؤالًا تدريبيًا غير رسمي؛ قد يضم المسار أسئلة من الدولي والأردني غير الموسومة PISA.`
+      : `تم تجهيز ${questions.length} سؤالًا من النطاق المحدد فقط.`;
   }
 
   return {

@@ -8,3 +8,5 @@
 .dark .digital-profile{background:linear-gradient(115deg,var(--paper),color-mix(in srgb,var(--lilac) 9%,var(--paper)));border-color:color-mix(in srgb,var(--gold) 55%,var(--line));box-shadow:0 8px 24px rgba(0,0,0,.2)}
 .dark .digital-profile strong{color:var(--gold)}
 @media(max-width:440px){.digital-profile{gap:.55rem;padding:.85rem}.digital-profile span{min-height:auto;font-size:1.08rem}}
+
+.digital-glossary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:.8rem;margin-top:1rem}.digital-glossary-item{padding:1rem;border:1px solid var(--line);border-radius:.8rem;background:var(--paper-soft)}.digital-glossary-item h3{margin:0 0 .55rem;color:var(--olive-deep);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}.digital-glossary-item p{margin:0;line-height:1.75;color:var(--text)}.dark .digital-glossary-item h3{color:var(--gold)}
