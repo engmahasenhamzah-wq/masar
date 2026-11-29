@@ -11,6 +11,7 @@ import {
 import { PageHeading, SiteFrame } from "@/components/masar/SiteFrame";
 import { useMasar } from "@/contexts/MasarContext";
 import { formatArabicNumber } from "@/lib/masar";
+import MathText from "@/components/masar/MathText";
 import { buildQuizReport } from "@/lib/quiz-report";
 import "@/styles/training.css";
 
@@ -108,7 +109,7 @@ export default function Results() {
                 </h2>
                 <p style={{ margin: 0, color: "var(--muted)" }}>
                   {report.total > 0
-                    ? <>أجبت عن {formatArabicNumber(report.answeredCount)} من {formatArabicNumber(report.total)} أسئلة: {formatArabicNumber(report.correctCount)} صحيحة، {formatArabicNumber(report.incorrectCount)} خاطئة، و{formatArabicNumber(report.unansweredCount)} غير مُجابة.</>
+                    ? <>أجبتِ عن {formatArabicNumber(report.answeredCount)} من {formatArabicNumber(report.total)}: الصحيحة {formatArabicNumber(report.correctCount)}، والخاطئة {formatArabicNumber(report.incorrectCount)}، ودون إجابة {formatArabicNumber(report.unansweredCount)}.</>
                     : "لا توجد أسئلة قابلة للتصحيح آليًا في هذه المحاولة؛ تُراجع الإجابات الإنشائية ذاتيًا."}
                 </p>
                 {report.subjectiveCount > 0 && (
@@ -117,7 +118,7 @@ export default function Results() {
                   </p>
                 )}
                 <p style={{ margin: ".45rem 0 0", color: "var(--muted)" }}>
-                  اللقطة: الصف {quiz.studyScope.grade} ·{" "}
+                  نطاق الاختبار: الصف {quiz.studyScope.grade} ·{" "}
                   {semesterLabel(quiz.studyScope.semester)} ·{" "}
                   {quiz.studyScope.unit || "كل الوحدات"}
                   {quiz.studyScope.editionYear
@@ -155,7 +156,7 @@ export default function Results() {
                         <span style={{ width: `${skill.percentage}%` }} />
                       </div>
                       <strong>
-                        {formatArabicNumber(skill.percentage)}٪ ·{" "}
+                        {formatArabicNumber(skill.percentage)}% ·{" "}
                         {formatArabicNumber(skill.correct)}/
                         {formatArabicNumber(skill.total)}
                       </strong>
@@ -191,7 +192,7 @@ export default function Results() {
                   <p>
                     <strong>الخطوة التالية:</strong>{" "}
                     {report.recommendations.join(" ")} توصية محدودة بالمحاولة
-                    الحالية؛ ليست حكمًا عامًا على مستوى الطالب.
+                    الحالية؛ ليست حكمًا عامًا على مستوى الطالبة.
                   </p>
                 </div>
               </div>
@@ -209,7 +210,7 @@ export default function Results() {
                     </div>
                     <h2 id="answer-review-title">إجاباتك والحل والتوجيه</h2>
                     <p>
-                      راجعي إجابتك وشرح السؤال والتشخيص البنيوي بعد انتهاء
+                      راجعي إجابتك وشرح السؤال وسبب الخطأ بعد انتهاء
                       المحاولة.
                     </p>
                   </div>
@@ -240,7 +241,7 @@ export default function Results() {
                         </div>
                         {item.question.stimulus && (
                           <p className="review-question-stimulus">
-                            {item.question.stimulus}
+                            <MathText text={item.question.stimulus} />
                           </p>
                         )}
                         {item.question.figureUrl && (
@@ -255,18 +256,32 @@ export default function Results() {
                         {item.question.practiceStatus === "local-unofficial" && (
                           <span className="tag is-sand">تدريب محلي غير رسمي · ليس اختبارًا دوليًا منشورًا</span>
                         )}
-                        <h3>{item.question.prompt}</h3>
+                        <h3>
+                          <MathText text={item.question.prompt} />
+                        </h3>
                         <p style={{ margin: ".15rem 0", color: "var(--muted)", whiteSpace: "pre-wrap" }}>
                           <strong>إجابتك:</strong>{" "}
-                          {review.userAnswer || (review.selectedLabels.length ? review.selectedLabels.join("، ") : "لم تُجب")}
+                          {(review.userAnswer || review.selectedLabels.length) ? (
+                            <MathText
+                              text={review.userAnswer || review.selectedLabels.join("، ")}
+                            />
+                          ) : (
+                            "لم تُجيبي"
+                          )}
                         </p>
                         {item.subjective || item.question.responseType === "numeric" || item.question.responseType === "short_text" ? (
                           <p style={{ margin: ".15rem 0", color: "var(--muted)" }}>
-                            <strong>نموذج الإجابة:</strong> {review.modelAnswer ?? "لا يتوفر نموذج إجابة موثق."}
+                            <strong>نموذج الإجابة:</strong>{" "}
+                            {review.modelAnswer ? (
+                              <MathText text={review.modelAnswer} />
+                            ) : (
+                              "لا يتوفر نموذج إجابة موثق."
+                            )}
                           </p>
                         ) : (
                           <p style={{ margin: ".15rem 0", color: "var(--muted)" }}>
-                            <strong>الإجابة الصحيحة:</strong> {review.correctLabels.join("، ")}
+                            <strong>الإجابة الصحيحة:</strong>{" "}
+                            <MathText text={review.correctLabels.join("، ")} />
                           </p>
                         )}
                         <div
@@ -275,9 +290,11 @@ export default function Results() {
                         >
                           <Lightbulb size={17} />
                           <p>
-                            <strong>شرح السؤال:</strong> {review.explanation}
+                            <strong>شرح السؤال:</strong>{" "}
+                            <MathText text={review.explanation} />
                             <br />
-                            <strong>توجيه عملي:</strong> {item.guidance}
+                            <strong>توجيه عملي:</strong>{" "}
+                            <MathText text={item.guidance} />
                           </p>
                         </div>
                         {!item.correct && (
@@ -306,16 +323,16 @@ export default function Results() {
             )}
             <div className="hero-actions" style={{ marginTop: "1.5rem" }}>
               <button type="button" className="btn btn-primary" onClick={retry}>
-                <RotateCcw size={17} /> أعد التدريب
+                <RotateCcw size={17} /> أعيدي التدريب
               </button>
               <Link className="btn btn-secondary" href="/training?tab=report">
-                تبويب تقرير التدريب
+                تقرير التدريب
               </Link>
               <Link className="btn btn-quiet" href="/training">
-                اختر اختبارًا آخر
+                اختاري اختبارًا آخر
               </Link>
               <Link className="btn btn-quiet" href="/assistant">
-                اطلب تلميحًا
+                اطلبي تلميحًا
               </Link>
             </div>
           </>

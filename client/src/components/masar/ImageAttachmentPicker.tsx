@@ -70,7 +70,7 @@ export default function ImageAttachmentPicker({
         onClick={() => inputRef.current?.click()}
         title={
           available
-            ? "PNG / JPEG / WebP — حتى ١٠ ميغابايت قبل التجهيز"
+            ? "PNG / JPEG / WebP — حتى 10 ميغابايت قبل التجهيز"
             : "تجري تهيئة خدمة قراءة الصور أو أنها غير متاحة"
         }
       >
@@ -86,8 +86,9 @@ export default function ImageAttachmentPicker({
             : "أضيفي صورة المسألة"}
       </button>
       <small>
-        PNG · JPEG · WebP، صورة لكل رسالة. تُصغّر وتُزال بياناتها الوصفية قبل
-        الإرسال.
+        {available
+          ? "PNG · JPEG · WebP، صورة لكل رسالة. تُصغّر وتُزال بياناتها الوصفية قبل الإرسال."
+          : "قراءة الصور غير متاحة حاليًا؛ اكتبي نص المسألة بدل إرفاق صورة."}
       </small>
       {value && (
         <div className="assistant-image-preview">

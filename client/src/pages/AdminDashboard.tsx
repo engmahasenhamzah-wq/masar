@@ -331,7 +331,7 @@ export default function AdminDashboard() {
           <section className="surface-card" style={{ marginTop: "1rem" }}>
             <h2>قواعد نقاط المنافسة</h2>
             <p style={{ color: "var(--muted)" }}>
-              الرصيد الابتدائي ثابت عند ٥٠ نقطة. مقادير الزيادة قابلة للتعديل
+              الرصيد الابتدائي ثابت عند 50 نقطة. مقادير الزيادة قابلة للتعديل
               أدناه للمعاينة فقط.
             </p>
             <div className="form-grid">

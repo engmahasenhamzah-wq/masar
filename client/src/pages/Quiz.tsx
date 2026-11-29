@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import {
   ArrowRight,
@@ -10,6 +10,7 @@ import {
   TimerReset,
 } from "lucide-react";
 import { PageHeading, SiteFrame } from "@/components/masar/SiteFrame";
+import MathText from "@/components/masar/MathText";
 import { useMasar } from "@/contexts/MasarContext";
 import { formatArabicNumber } from "@/lib/masar";
 
@@ -58,6 +59,21 @@ export default function Quiz() {
     if (quiz.finished) navigate("/results");
   }, [quiz.finished, navigate]);
 
+  const questionCardRef = useRef<HTMLElement | null>(null);
+  const firstRenderRef = useRef(true);
+
+  // عند الانتقال إلى سؤال آخر نصعد إلى أول بطاقة السؤال
+  useEffect(() => {
+    if (firstRenderRef.current) {
+      firstRenderRef.current = false;
+      return;
+    }
+    const card = questionCardRef.current;
+    if (!card) return;
+    const top = card.getBoundingClientRect().top + window.scrollY - 90;
+    window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+  }, [quiz.currentIndex]);
+
   const current = activeQuestions[quiz.currentIndex];
   const selected = current ? (quiz.answers[current.id] ?? []) : [];
   const start = (mode: "practice" | "timed") => startQuiz(mode);
@@ -77,10 +93,10 @@ export default function Quiz() {
                 ? "تكليف"
                 : "اختبار تجريبي عام"
           }
-          title="تدرّب على طريقتك"
+          title="تدرّبي على طريقتك"
           description={
             quiz.origin === "book"
-              ? "أسئلة متحققة من القسم المحدد، وقد تكون اختيارًا أو إجابة مفتوحة. راجع النتيجة بعد الإنهاء؛ ولا تظهر تفاصيل المرجع هنا."
+              ? "أسئلة متحققة من القسم المحدد، وقد تكون اختيارًا أو إجابة مفتوحة. راجعي النتيجة بعد الإنهاء."
               : quiz.origin === "teacher"
                 ? "هذا تكليف للمعاينة؛ النتيجة لا تُرسل ولا تُحفظ في حساب طالب."
                 : "هذه عينة رياضية أصلية من تصميم مسار للمعاينة فقط، ولا تمثل سؤالًا منسوبًا إلى أي منهج أو اختبار دولي."
@@ -95,7 +111,7 @@ export default function Quiz() {
               <ListChecks size={22} />
             </span>
             <h2 id="quiz-intro-title" style={{ marginBottom: ".2rem" }}>
-              قبل أن تبدأ
+              قبل أن تبدئي
             </h2>
             <p style={{ color: "var(--muted)", marginTop: 0 }}>
               تضم العينة أربعة أسئلة، وفيها سؤال يتيح اختيار أكثر من إجابة.
@@ -113,14 +129,14 @@ export default function Quiz() {
                 className="btn btn-primary"
                 onClick={() => start("practice")}
               >
-                ابدأ دون مؤقت <ArrowRight size={17} />
+                ابدئي دون مؤقت <ArrowRight size={17} />
               </button>
               <button
                 type="button"
                 className="btn btn-secondary"
                 onClick={() => start("timed")}
               >
-                ابدأ بمؤقت <Clock3 size={17} />
+                ابدئي بمؤقت <Clock3 size={17} />
               </button>
             </div>
           </section>
@@ -161,6 +177,7 @@ export default function Quiz() {
               )}
             </div>
             <section
+              ref={questionCardRef}
               className="quiz-question-card"
               aria-labelledby="question-text"
             >
@@ -181,7 +198,9 @@ export default function Quiz() {
                 {current.practiceStatus === "local-unofficial" && (
                   <span className="tag is-sand">ليس اختبارًا دوليًا منشورًا</span>
                 )}
-                <span className="tag">{current.skill}</span>
+                <span className="tag">
+                  <MathText text={current.skill} multiline={false} />
+                </span>
                 {current.difficulty && (
                   <span className="tag is-sand">
                     المستوى: {current.difficulty}
@@ -189,7 +208,9 @@ export default function Quiz() {
                   )}
               </div>
               {current.stimulus && (
-                <p className="quiz-question-stimulus">{current.stimulus}</p>
+                <p className="quiz-question-stimulus">
+                  <MathText text={current.stimulus} />
+                </p>
               )}
               {current.figureUrl && (
                 <figure className="quiz-question-figure">
@@ -200,11 +221,13 @@ export default function Quiz() {
                   />
                 </figure>
               )}
-              <h2 id="question-text">{current.prompt}</h2>
+              <h2 id="question-text">
+                <MathText text={current.prompt} />
+              </h2>
               {(current.responseType ?? "single_choice") === "single_choice" || current.responseType === "true_false" ? (
                 <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
                   <legend className="form-help" style={{ marginBottom: ".7rem" }}>
-                    {current.multiple ? "اختر كل الإجابات الصحيحة." : "اختر إجابة واحدة."}
+                    {current.multiple ? "اختاري كل الإجابات الصحيحة." : "اختاري إجابة واحدة."}
                   </legend>
                   <div className="choices-list">
                   {current.choices.map(choice => {
@@ -226,7 +249,9 @@ export default function Quiz() {
                             )
                           }
                         />
-                        <span>{choice.label}</span>
+                        <span>
+                          <MathText text={choice.label} multiline={false} />
+                        </span>
                       </label>
                     );
                   })}
@@ -236,17 +261,17 @@ export default function Quiz() {
                 <label className="form-field" htmlFor={`answer-${current.id}`}>
                   <span>
                     {current.responseType === "constructed_response"
-                      ? "اكتب حلّك وخطواتك (مراجعة ذاتية؛ لا تدخل الدرجة الآلية)."
+                      ? "اكتبي حلّك وخطواتك (مراجعة ذاتية؛ لا تدخل في الدرجة الآلية)."
                       : current.responseType === "numeric"
-                        ? "اكتب الإجابة العددية؛ يمكن إدخال أكثر من قيمة مفصولة بفاصلة."
-                        : "اكتب إجابتك النصية."}
+                        ? "اكتبي الإجابة العددية؛ يمكن إدخال أكثر من قيمة مفصولة بفاصلة."
+                        : "اكتبي إجابتك النصية."}
                   </span>
                   <textarea
                     id={`answer-${current.id}`}
                     rows={current.responseType === "constructed_response" ? 7 : 3}
                     value={selected[0] ?? ""}
                     onChange={event => chooseAnswer(current.id, event.target.value, false)}
-                    placeholder="اكتب إجابتك هنا…"
+                    placeholder="اكتبي إجابتك هنا…"
                     dir="auto"
                   />
                 </label>

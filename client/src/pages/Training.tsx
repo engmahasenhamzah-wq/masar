@@ -17,6 +17,7 @@ import {
 import { PageHeading, SiteFrame } from "@/components/masar/SiteFrame";
 import StudyScopeFilters from "@/components/masar/StudyScopeFilters";
 import LilacAccent from "@/components/masar/LilacAccent";
+import MathText from "@/components/masar/MathText";
 import {
   useMasar,
   type StudyScope,
@@ -31,7 +32,7 @@ import {
   type MasarSelfTestOptionsResponse,
   type QuestionDifficulty,
 } from "@/lib/assistant-api";
-import { formatArabicNumber } from "@/lib/masar";
+import { formatArabicNumber, formatQuestionCount } from "@/lib/masar";
 import { buildQuizReport, type QuizReport } from "@/lib/quiz-report";
 import "@/styles/training.css";
 
@@ -74,7 +75,7 @@ type PreparedTest = {
 
 const difficultyLabels: Record<QuestionDifficulty, string> = {
   medium: "متوسط",
-  advanced: "مرتفع جدًا",
+  advanced: "متقدم",
 };
 
 function scopeKey(
@@ -211,7 +212,7 @@ function TrainingAttemptReport({
                 <small>
                   {formatArabicNumber(skill.percentage)}٪ ·{" "}
                   {formatArabicNumber(skill.correct)}/
-                  {formatArabicNumber(skill.total)} سؤال
+                  {formatQuestionCount(skill.total)}
                 </small>
               </div>
             ))}
@@ -311,6 +312,7 @@ export default function Training() {
     useState<MasarSelfTestOptionsResponse | null>(null);
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [difficultyLevels, setDifficultyLevels] = useState<QuestionDifficulty[]>([
+    "medium",
     "advanced",
   ]);
   const [optionsLoading, setOptionsLoading] = useState(false);
@@ -319,6 +321,7 @@ export default function Training() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const requestRef = useRef<AbortController | null>(null);
+  const generatedCardRef = useRef<HTMLDivElement | null>(null);
   const requestVersionRef = useRef(0);
   const currentScopeKey = scopeKey(
     category,
@@ -352,13 +355,27 @@ export default function Training() {
 
   useEffect(() => () => requestRef.current?.abort(), []);
 
+  // بعد تجهيز الاختبار ننقل الطالبة إلى بطاقة «جاهز للمحاولة» حتى لا تظن أن الزر لم يعمل
+  useEffect(() => {
+    if (!generated) return;
+    const card = generatedCardRef.current;
+    if (!card) return;
+    const reduceMotion = window.matchMedia?.(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    card.scrollIntoView({
+      behavior: reduceMotion ? "auto" : "smooth",
+      block: "center",
+    });
+  }, [generated]);
+
   useEffect(() => {
     if (studyScope.grade !== "10" || !studyScope.unit) {
       setTestOptions(null);
       setOptionsLoading(false);
       setOptionsError("");
       setSelectedSkills([]);
-      setDifficultyLevels(["advanced"]);
+      setDifficultyLevels(["medium", "advanced"]);
       return;
     }
     const controller = new AbortController();
@@ -382,12 +399,11 @@ export default function Training() {
         if (controller.signal.aborted) return;
         setTestOptions(options);
         setSelectedSkills(options.skills.map(skill => skill.name));
+        // نبدأ بكل المستويات المتاحة حتى لا يقلّ عدد الأسئلة دون أن تنتبه الطالبة
         setDifficultyLevels(
-          options.difficultyCounts.advanced > 0
-            ? ["advanced"]
-            : options.difficultyCounts.medium > 0
-              ? ["medium"]
-              : []
+          (["medium", "advanced"] as QuestionDifficulty[]).filter(
+            level => options.difficultyCounts[level] > 0
+          )
         );
       })
       .catch(requestError => {
@@ -513,8 +529,13 @@ export default function Training() {
         notice: result.notice,
         category,
         scope: requestedScope,
-        skills: requestedSkills,
-        difficultyLevels: requestedDifficultyLevels,
+        // نعرض فقط المهارات والمستويات التي جاءت منها الأسئلة فعلًا
+        skills: Array.from(
+          new Set(result.questions.map(question => question.skill))
+        ),
+        difficultyLevels: (["medium", "advanced"] as QuestionDifficulty[]).filter(
+          level => result.questions.some(question => question.difficulty === level)
+        ),
         requestedCount: result.requestedCount,
         availableCount: result.availableCount,
       });
@@ -618,7 +639,7 @@ export default function Training() {
               <div className="selftest-builder-heading">
                 <div>
                   <div className="eyebrow">
-                    <span className="eyebrow-line" /> خطوة ١ · خصّصي نطاقك
+                    <span className="eyebrow-line" /> خطوة 1 · خصّصي نطاقك
                   </div>
                   <h2 id="selftest-title">أنشئي اختبارًا ذاتيًا</h2>
                   <p>
@@ -628,7 +649,7 @@ export default function Training() {
                   </p>
                 </div>
                 <span className="selftest-count">
-                  <FileQuestion size={17} /> حتى ٢٠ سؤالًا
+                  <FileQuestion size={17} /> حتى 20 سؤالًا
                 </span>
               </div>
 
@@ -741,9 +762,11 @@ export default function Training() {
                                   onChange={() => toggleSkill(skill.name)}
                                 />
                                 <span>
-                                  <strong>{skill.name}</strong>
+                                  <strong>
+                                    <MathText text={skill.name} multiline={false} />
+                                  </strong>
                                   <small>
-                                    {formatArabicNumber(matchingCount)} سؤال
+                                    {formatQuestionCount(matchingCount)}
                                   </small>
                                 </span>
                               </label>
@@ -806,7 +829,7 @@ export default function Training() {
                                 <span>
                                   <strong>{difficultyLabels[level]}</strong>
                                   <small>
-                                    {formatArabicNumber(count)} سؤال
+                                    {formatQuestionCount(count)}
                                   </small>
                                 </span>
                               </label>
@@ -815,8 +838,7 @@ export default function Training() {
                         </div>
                       </fieldset>
                       <p className="selftest-filter-summary" role="status">
-                        المتاح وفق تحديدك: {formatArabicNumber(selectedAvailableCount)}
-                        سؤال.
+                        المتاح وفق تحديدك: {formatQuestionCount(selectedAvailableCount)}.
                       </p>
                       {selectedSkills.length > 0 &&
                         difficultyLevels.length > 0 &&
@@ -827,8 +849,8 @@ export default function Training() {
                           </p>
                         )}
                       <p className="selftest-difficulty-note" id="selftest-focus-note">
-                        يبدأ الاختيار بأعلى مستوى متاح «مرتفع جدًا». هذا تقدير
-                        اختاري المستوى والمهارات التي ترغبين في تطويرها.
+                        المستوى تقدير تدريبي بحسب خطوات الحل؛ اختاري المستوى
+                        والمهارات التي ترغبين في تطويرها.
                       </p>
                       {(testOptions?.skills.length ?? 0) > 0 &&
                         selectedSkills.length === 0 && (
@@ -865,8 +887,8 @@ export default function Training() {
                 />
                 <small id="selftest-question-count-help">
                   {category === "pisa"
-                    ? "اختاري من ١ إلى ٢٠ سؤالًا من بنك التدريب المتاح في هذا النطاق."
-                    : "اختاري من ١ إلى ٢٠. سيظهر عدد الأسئلة المتحققة المطابقة، دون توليد بدائل أو خلط الأقسام."}
+                    ? "اختاري من 1 إلى 20 سؤالًا من بنك التدريب المتاح في هذا النطاق."
+                    : "اختاري من 1 إلى 20 سؤالًا. سيظهر عدد الأسئلة المتحققة المطابقة."}
                 </small>
               </label>
 
@@ -922,6 +944,7 @@ export default function Training() {
 
               {generated && (
                 <div
+                  ref={generatedCardRef}
                   className={`generated-test-ready${generated.questions.length ? "" : " is-empty"}`}
                   role="status"
                   aria-live="polite"
@@ -941,7 +964,7 @@ export default function Training() {
                     </strong>
                     <small>
                       {generated.questions.length
-                        ? `تم تجهيز ${formatArabicNumber(generated.questions.length)} من ${formatArabicNumber(generated.availableCount)} سؤالًا مطابقًا (المطلوب ${formatArabicNumber(generated.requestedCount)}).`
+                        ? `جاهز: ${formatQuestionCount(generated.questions.length)} من المتاح (${formatArabicNumber(generated.availableCount)})، والمطلوب ${formatArabicNumber(generated.requestedCount)}.`
                         : generated.category === "pisa"
                           ? "لا توجد أسئلة متاحة في هذا النطاق حاليًا."
                           : `لا يتوفر سؤال موثق لمسار ${tracks.find(track => track.id === generated.category)?.title ?? "المسار المختار"} في هذا النطاق.`}
@@ -972,7 +995,7 @@ export default function Training() {
                         className="btn btn-secondary btn-small"
                         onClick={() => beginBookTest("timed")}
                       >
-                        ٥ دقائق <Clock3 size={16} />
+                        بمؤقت 5 دقائق <Clock3 size={16} />
                       </button>
                     </div>
                   )}

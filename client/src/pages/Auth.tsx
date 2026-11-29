@@ -35,7 +35,7 @@ export default function Auth() {
         <PageHeading
           eyebrow="مساحتك التعليمية"
           title={mode === "login" ? "متابعة التعلّم" : "إنشاء حساب جديد"}
-          description="دخول مختصر للمتعلم؛ يمكن متابعة التدريب دون إنشاء حساب في هذه المعاينة."
+          description="قريبًا: الحسابات غير مفعّلة بعد. يمكنك التدريب الآن دون إنشاء حساب."
         />
         <section className="form-card narrow" aria-labelledby="auth-title">
           <div

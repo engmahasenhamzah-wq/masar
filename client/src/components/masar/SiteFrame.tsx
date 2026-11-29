@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import {
   BookOpen,
@@ -19,6 +19,23 @@ import MiniAssistant from "@/components/masar/MiniAssistant";
 import "@/styles/mini-assistant.css";
 
 type NavKey = "home" | "training" | "rooms" | "assistant" | "digital-skills";
+
+const SITE_NAME = "مسار";
+const DEFAULT_TITLE = "مسار | التدرّب الذكي في الرياضيات";
+// عنوان خاص لكل صفحة في تبويب المتصفح
+const PAGE_TITLES: Array<[test: (path: string) => boolean, title: string]> = [
+  [path => path === "/training", "الاختبار والتدريب"],
+  [path => path === "/quiz", "الاختبار"],
+  [path => path === "/results", "النتيجة"],
+  [path => path === "/assistant", "مساعد مسار"],
+  [path => path === "/rooms", "غرف المنافسة"],
+  [path => path.startsWith("/digital-skills"), "المهارات الرقمية"],
+  [path => path === "/feedback", "الشكاوى والاقتراحات"],
+  [path => path === "/login", "تسجيل الدخول"],
+  [path => path === "/admin", "إدارة الموقع"],
+  [path => path === "/teacher", "صفحة المعلمة"],
+  [path => path === "/404", "الصفحة غير موجودة"],
+];
 
 const navItems: {
   key: NavKey;
@@ -118,6 +135,11 @@ export function SiteFrame({
       if (Date.now() - lastHintClick.current > 600) lastHintClick.current = 0;
     }, 650);
   };
+  useEffect(() => {
+    const match = PAGE_TITLES.find(([test]) => test(pathname));
+    document.title = match ? `${match[1]} · ${SITE_NAME}` : DEFAULT_TITLE;
+  }, [pathname]);
+
   const currentActive: NavKey | undefined =
     pathname === "/"
       ? "home"
@@ -136,7 +158,7 @@ export function SiteFrame({
   return (
     <div className="app-shell" dir="rtl">
       <a className="skip-link" href="#main-content">
-        انتقل إلى المحتوى
+        انتقلي إلى المحتوى
       </a>
       <header className="site-header">
         <div className="header-inner">
@@ -219,9 +241,6 @@ export function SiteFrame({
           </div>
           <div className="footer-links" aria-label="روابط المساندة والإدارة">
             <Link href="/feedback">الشكاوى والاقتراحات</Link>
-            <Link href="/admin">
-              إدارة الموقع <span className="preview-label">معاينة</span>
-            </Link>
           </div>
           <p className="footer-caption">مسار · خطوة بخطوة نحو فهم أعمق</p>
         </div>

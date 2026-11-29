@@ -168,7 +168,6 @@ export default function DigitalSkills() {
   const selected = lessons.find(item => item.id === lessonId) ?? lessons[0];
   const units = useMemo(() => Array.from(new Set(lessons.map(item => item.unit))), []);
   const [decimal, setDecimal] = useState("25");
-  const [binary, setBinary] = useState("");
   const [notes, setNotes] = useState(() => localStorage.getItem("masar.digital-notes") ?? "");
   const [saved, setSaved] = useState(false);
   const [testUnit, setTestUnit] = useState("الكل");
@@ -195,10 +194,26 @@ export default function DigitalSkills() {
     setQuestionCount(current => Math.min(current, Math.max(1, testCandidates.length)));
   }, [testCandidates.length]);
 
+  const [binaryInput, setBinaryInput] = useState("11001");
+  const [conversion, setConversion] = useState<{ text: string; error: boolean } | null>(null);
+  // التحويل بـ BigInt حتى تعمل الأعداد الكبيرة دون فقدان الدقة
   const convert = () => {
-    const number = Number(decimal);
-    if (!Number.isSafeInteger(number) || number < 0) { setBinary("أدخلي عددًا صحيحًا غير سالب."); return; }
-    setBinary(`${number.toString(2)}₂`);
+    const value = decimal.trim();
+    if (!/^\d+$/.test(value)) {
+      setConversion({ text: "أدخلي عددًا صحيحًا غير سالب (أرقام فقط، دون كسور أو إشارة سالبة).", error: true });
+      return;
+    }
+    const number = BigInt(value);
+    setConversion({ text: `${number.toString()}₁₀ = ${number.toString(2)}₂`, error: false });
+  };
+  const convertBack = () => {
+    const value = binaryInput.trim();
+    if (!/^[01]+$/.test(value)) {
+      setConversion({ text: "العدد الثنائي يتكوّن من الرقمين 0 و1 فقط.", error: true });
+      return;
+    }
+    const number = BigInt(`0b${value}`);
+    setConversion({ text: `${value}₂ = ${number.toString()}₁₀`, error: false });
   };
   const startTest = () => {
     if (!testCandidates.length) {
@@ -295,7 +310,7 @@ export default function DigitalSkills() {
 
       {view === "maps" && <section className="surface-card digital-workspace"><div className="learning-meta"><span className="tag is-sand">{selected.unit}</span></div><PageHeading eyebrow="تنظيم الأفكار" title={`خريطة: ${selected.lesson}`} description="خريطة الدرس مبنية مباشرة على بنية mindMap في بنك المحتوى."/><div className="form-field"><label htmlFor="map-lesson">اختاري الدرس</label><select id="map-lesson" value={lessonId} onChange={event => setLessonId(event.target.value)}>{lessons.map(item => <option key={item.id} value={item.id}>{item.lesson}</option>)}</select></div><div className="digital-map-root">{selected.mindMap.root}</div><ul className="digital-map-tree">{selected.mindMap.nodes.map((node, index) => <MindMapBranch key={`${node.label}-${index}`} node={node} index={index}/>)}</ul><Link className="arrow-link" href={`/digital-skills/summaries?lesson=${selected.id}`}>العودة إلى ملخص الدرس <ArrowUpLeft size={15}/></Link></section>}
 
-      {view === "lab" && <div className="digital-lab-grid"><section className="surface-card"><div className="learning-meta"><span className="track-icon"><Binary size={19}/></span><span className="tag is-sand">حساب محلي</span></div><h2>محول عشري ↔ ثنائي</h2><p>للأعداد الصحيحة غير السالبة؛ لا تُرسل المدخلات إلى خدمة خارجية.</p><div className="form-field"><label htmlFor="decimal-input">عدد عشري</label><input id="decimal-input" type="number" min="0" step="1" value={decimal} onChange={event => setDecimal(event.target.value)}/></div><button className="btn btn-primary" type="button" onClick={convert}>حوّلي إلى ثنائي</button>{binary && <p className="conversion-result" role="status">{decimal}₁₀ = <strong>{binary}</strong></p>}<p className="form-help">مثال: 25₁₀ = 11001₂.</p></section>
+      {view === "lab" && <div className="digital-lab-grid"><section className="surface-card"><div className="learning-meta"><span className="track-icon"><Binary size={19}/></span><span className="tag is-sand">حساب محلي</span></div><h2>محول عشري ↔ ثنائي</h2><p>للأعداد الصحيحة غير السالبة؛ لا تُرسل المدخلات إلى خدمة خارجية.</p><div className="form-field"><label htmlFor="decimal-input">عدد عشري</label><input id="decimal-input" type="text" inputMode="numeric" dir="ltr" value={decimal} onChange={event => setDecimal(event.target.value)}/></div><button className="btn btn-primary" type="button" onClick={convert}>حوّلي إلى ثنائي</button><div className="form-field" style={{ marginTop: ".9rem" }}><label htmlFor="binary-input">عدد ثنائي</label><input id="binary-input" type="text" inputMode="numeric" dir="ltr" value={binaryInput} onChange={event => setBinaryInput(event.target.value)}/></div><button className="btn btn-secondary" type="button" onClick={convertBack}>حوّلي إلى عشري</button>{conversion && (conversion.error ? <p className="error-message" role="alert">{conversion.text}</p> : <p className="conversion-result" role="status"><bdi dir="ltr"><strong>{conversion.text}</strong></bdi></p>)}<p className="form-help">مثال: <bdi dir="ltr">25₁₀ = 11001₂</bdi>.</p></section>
         <section className="surface-card"><div className="learning-meta"><span className="track-icon"><ExternalLink size={19}/></span><span className="tag is-sand">مواقع خارجية</span></div><h2>محرر نصوص عبر الإنترنت</h2><p>يفتح هذا الرابط موقعًا خارجيًا؛ يُدار المحتوى أو يُرسل وفق طريقة عمل ذلك الموقع. لا نضمن خصوصيته، لذا لا تكتبي فيه معلومات حساسة أو شخصية.</p><a className="btn btn-secondary" href="https://onlinenotepad.net/app/" target="_blank" rel="noopener noreferrer">فتح Online Notepad <ExternalLink size={16}/></a><h2>NotebookLM</h2><p>يمكنك رفع الكتاب أو المحتوى يدويًا بنفسك داخل NotebookLM. لا يوجد توليد آلي للمحتوى ولا رفع تلقائي إلى Google من هذه الصفحة.</p><a className="btn btn-secondary" href="https://notebooklm.google.com/" target="_blank" rel="noopener noreferrer">فتح NotebookLM <ExternalLink size={16}/></a></section></div>}
 
       {view === "tags" && <section className="surface-card digital-workspace"><PageHeading eyebrow="HTML في الكتاب" title="وسوم HTML ومعانيها" description="وسوم HTML التي يعرضها الكتاب في أمثلته وأنشطته، مع وظيفة كل وسم."/><div className="digital-glossary">{htmlTagMeanings.map(([tag, meaning]) => <article className="digital-glossary-item" key={tag}><h3><code dir="ltr" className="html-tag-token">{tag}</code></h3><p>{meaning}</p></article>)}</div></section>}

@@ -1,4 +1,6 @@
 import { Streamdown } from "streamdown";
+import MathText from "@/components/masar/MathText";
+import { normalizeMathMarkdown } from "@/lib/math-text";
 import { Link } from "wouter";
 import {
   BookOpen,
@@ -96,7 +98,7 @@ function titleFromPrompt(prompt: string) {
 }
 
 function formatNumber(value: number) {
-  return new Intl.NumberFormat("ar").format(value);
+  return new Intl.NumberFormat("en-US").format(value);
 }
 
 function equationFromAnswer(text: string) {
@@ -604,7 +606,9 @@ export default function AssistantWorkspace() {
                 onClick={() => openSession(session.id)}
               >
                 <MessageCircle size={16} aria-hidden="true" />
-                <span>{session.title}</span>
+                <span>
+                  <MathText text={session.title} multiline={false} />
+                </span>
               </button>
             ))
           ) : (
@@ -658,8 +662,9 @@ export default function AssistantWorkspace() {
             </div>
             <h1>لنحوّل سؤالك إلى خطوة مفهومة</h1>
             <p>
-              اكتبي سؤالًا أو أرفقي صورة مسألة. سأقرأ ما يظهر بوضوح، وأشرح الحل،
-              وأجهّز تمثيلًا رياضيًا عندما يفيد فهمك.
+              {status?.visionAvailable
+                ? "اكتبي سؤالًا أو أرفقي صورة مسألة. سأقرأ ما يظهر بوضوح، وأشرح الحل، وأجهّز تمثيلًا رياضيًا عندما يفيد فهمك."
+                : "اكتبي سؤالك، وسأشرح الحل خطوة بخطوة، وأجهّز تمثيلًا رياضيًا عندما يفيد فهمك."}
             </p>
           </div>
           <div className="assistant-hero-meta" aria-label="حالة خدمة المساعد">
@@ -772,7 +777,7 @@ export default function AssistantWorkspace() {
                     </span>
                     <h2>من أين نبدأ؟</h2>
                     <p>
-                      اكتب ما تحاول فهمه، وسأساعدك على بناء الطريق بدل القفز إلى
+                      اكتبي ما تحاولين فهمه، وسأساعدك على بناء الطريق بدل القفز إلى
                       النتيجة.
                     </p>
                     <div
@@ -819,7 +824,7 @@ export default function AssistantWorkspace() {
                           <div className="assistant-message-bubble">
                             {message.role === "assistant" ? (
                               <div className="assistant-markdown">
-                                <Streamdown>{message.content}</Streamdown>
+                                <Streamdown>{normalizeMathMarkdown(message.content)}</Streamdown>
                               </div>
                             ) : (
                               <>
@@ -917,7 +922,7 @@ export default function AssistantWorkspace() {
                   onError={setError}
                 />
                 <label className="sr-only" htmlFor="assistant-prompt">
-                  اكتب سؤالك لمساعد مسار
+                  اكتبي سؤالك لمساعد مسار
                 </label>
                 <textarea
                   ref={inputRef}
@@ -926,7 +931,7 @@ export default function AssistantWorkspace() {
                   maxLength={inputLimit}
                   onChange={event => setInput(event.target.value)}
                   onKeyDown={handleInputKeyDown}
-                  placeholder="اكتب سؤالك هنا… (Enter للإرسال، وShift + Enter لسطر جديد)"
+                  placeholder="اكتبي سؤالك هنا… (Enter للإرسال، وShift + Enter لسطر جديد)"
                   rows={2}
                   aria-describedby="assistant-input-help"
                 />

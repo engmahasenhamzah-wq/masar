@@ -48,7 +48,7 @@ export default function TestBuilder() {
       mode === "timed" &&
       (!Number.isFinite(minutes) || minutes < 1 || minutes > 120)
     ) {
-      setError("حدد مدة بين دقيقة و١٢٠ دقيقة.");
+      setError("حدد مدة بين دقيقة و120 دقيقة.");
       return;
     }
     addPracticeTest({

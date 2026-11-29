@@ -4,6 +4,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { MasarProvider } from "@/contexts/MasarContext";
+import AdminGate from "./components/masar/AdminGate";
 
 const NotFound = lazy(() => import("@/pages/NotFound"));
 const Home = lazy(() => import("@/pages/Home"));
@@ -43,7 +44,11 @@ function Router() {
         <Route path="/login" component={Auth} />
         <Route path="/feedback" component={Feedback} />
         <Route path="/teacher" component={TeacherDashboard} />
-        <Route path="/admin" component={AdminDashboard} />
+        <Route path="/admin">
+          <AdminGate>
+            <AdminDashboard />
+          </AdminGate>
+        </Route>
         <Route path="/digital-skills" component={DigitalSkills} />
         <Route path="/digital-skills/:view" component={DigitalSkills} />
         <Route path="/404" component={NotFound} />
