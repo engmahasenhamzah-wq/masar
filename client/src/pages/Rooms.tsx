@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { PageHeading, SiteFrame } from "@/components/masar/SiteFrame";
 import { useMasar } from "@/contexts/MasarContext";
+import { formatQuestionCount } from "@/lib/masar";
 
 export default function Rooms() {
   const { pointRules } = useMasar();
@@ -25,7 +26,7 @@ export default function Rooms() {
   const previewRoom = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setRoomMessage(
-      `إعداد معاينة فقط: ${classLevel || "صف غير محدد"} · ${unit || "وحدة غير محددة"} · ${questionCount} أسئلة · ${answerDuration} ثانية للإجابة. لم تُنشأ غرفة ولم يتصل مشاركون.`
+      `إعداد معاينة فقط: ${classLevel || "صف غير محدد"} · ${unit || "وحدة غير محددة"} · ${formatQuestionCount(Number(questionCount))} · ${answerDuration} ثانية للإجابة. لم تُنشأ غرفة ولم يتصل مشاركون.`
     );
     setShowLobby(true);
   };
@@ -44,10 +45,10 @@ export default function Rooms() {
         <PageHeading
           eyebrow="تحدٍّ تعليمي"
           title="غرف المنافسة"
-          description="واجهة إعداد ومشاهدة للسباقات الرياضية المباشرة. لا توجد منافسات أو حسابات متصلة في هذه المعاينة."
+          description="قريبًا: سباقات رياضية مباشرة مع زميلاتك. هذه الصفحة معاينة للشكل فقط، ولا تعمل المنافسات بعد."
           aside={
             <span className="tag is-sand">
-              <UsersRound size={15} /> لا توجد غرف مباشرة
+              <UsersRound size={15} /> قريبًا
             </span>
           }
         />
@@ -68,10 +69,10 @@ export default function Rooms() {
               <span className="tag">غرفة خاصة</span>
             </div>
             <h2 id="create-room-title" style={{ margin: ".8rem 0 .25rem" }}>
-              أنشئ منافسة
+              أنشئي منافسة
             </h2>
             <p style={{ marginTop: 0, color: "var(--muted)" }}>
-              اختر إعدادات السباق. الزر يعرض معاينة محلية ولا ينشئ غرفة متصلة.
+              اختاري إعدادات السباق. الزر يعرض معاينة فقط، ولا ينشئ غرفة حقيقية بعد.
             </p>
             <form className="form-grid" onSubmit={previewRoom}>
               <div className="form-field">
@@ -99,9 +100,9 @@ export default function Rooms() {
                   value={questionCount}
                   onChange={event => setQuestionCount(event.target.value)}
                 >
-                  <option value="5">٥ أسئلة</option>
-                  <option value="10">١٠ أسئلة</option>
-                  <option value="15">١٥ سؤالًا</option>
+                  <option value="5">5 أسئلة</option>
+                  <option value="10">10 أسئلة</option>
+                  <option value="15">15 سؤالًا</option>
                 </select>
               </div>
               <div className="form-field">
@@ -111,10 +112,10 @@ export default function Rooms() {
                   value={answerDuration}
                   onChange={event => setAnswerDuration(event.target.value)}
                 >
-                  <option value="10">١٠ ثوانٍ</option>
-                  <option value="20">٢٠ ثانية</option>
-                  <option value="30">٣٠ ثانية</option>
-                  <option value="45">٤٥ ثانية</option>
+                  <option value="10">10 ثوانٍ</option>
+                  <option value="20">20 ثانية</option>
+                  <option value="30">30 ثانية</option>
+                  <option value="45">45 ثانية</option>
                 </select>
               </div>
               <div className="form-field full">
@@ -131,10 +132,10 @@ export default function Rooms() {
                 <KeyRound size={21} />
               </span>
               <h2 id="join-room-title" style={{ margin: ".8rem 0 .25rem" }}>
-                انضم برمز
+                انضمي برمز
               </h2>
               <p style={{ marginTop: 0, color: "var(--muted)" }}>
-                تحقق من الرمز عبر خدمة الغرف بعد ربطها بالخادم.
+                هذه الميزة قريبًا: سيعمل الانضمام بالرمز بعد تفعيل غرف المنافسة.
               </p>
               <form className="form-field" onSubmit={joinRoom}>
                 <label htmlFor="room-code">رمز الغرفة</label>
@@ -142,7 +143,7 @@ export default function Rooms() {
                   id="room-code"
                   value={roomCode}
                   onChange={event => setRoomCode(event.target.value)}
-                  placeholder="أدخل الرمز الذي شاركه المعلم"
+                  placeholder="أدخلي الرمز الذي شاركته المعلمة"
                   autoComplete="off"
                 />
                 <button
@@ -150,7 +151,7 @@ export default function Rooms() {
                   className="btn btn-secondary"
                   style={{ marginTop: ".65rem" }}
                 >
-                  تحقق من الرمز
+                  تحققي من الرمز
                 </button>
               </form>
             </div>
@@ -167,7 +168,7 @@ export default function Rooms() {
               <ul className="point-rule-list">
                 <li>
                   <span>رصيد البداية المقترح لكل مستخدم</span>
-                  <strong>٥٠ نقطة</strong>
+                  <strong>50 نقطة</strong>
                 </li>
                 <li>
                   <span>إجابة صحيحة</span>
@@ -221,7 +222,7 @@ export default function Rooms() {
               </div>
               <div className="metric-card">
                 <span>مشاركون متصلون</span>
-                <strong>٠</strong>
+                <strong>0</strong>
               </div>
               <div className="metric-card">
                 <span>مدة الإجابة المحددة</span>

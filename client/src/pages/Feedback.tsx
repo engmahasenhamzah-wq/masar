@@ -41,28 +41,28 @@ export default function Feedback() {
         <PageHeading
           eyebrow="نستمع ونحسّن"
           title="الشكاوى والاقتراحات"
-          description="أرسل ملاحظة أو راجع بيانات المصادر من مساحة واحدة. لا تكتب بيانات شخصية؛ الإرسال الحقيقي يحتاج إلى خادم وصلاحيات خاصة."
+          description="أرسلي ملاحظة أو راجعي بيانات المصادر من مساحة واحدة. لا تكتبي بيانات شخصية."
         />
         <section className="form-card" aria-labelledby="feedback-title">
           <div className="learning-meta">
             <span className="track-icon">
               <MessageSquareText size={21} />
             </span>
-            <span className="tag is-sand">معاينة فقط</span>
+            <span className="tag is-sand">قريبًا · لا تُرسل الرسائل بعد</span>
           </div>
           <h2 id="feedback-title" className="auth-title">
-            ما الذي تود مشاركته؟
+            ما الذي تودّين مشاركته؟
           </h2>
           <p style={{ color: "var(--muted)", marginTop: 0 }}>
-            اختر نوع الرسالة، ويمكنك اختيار «مراجعة مصدر» إذا لاحظت خطأً في مرجع.
-            لا نطلب بريدًا أو اسمًا.
+            اختاري نوع الرسالة، ويمكنك اختيار «مراجعة مصدر» إذا لاحظتِ خطأً في
+            مرجع. لا نطلب بريدًا أو اسمًا.
           </p>
           <div className="inline-notice" style={{ marginBottom: "1rem" }}>
             <ShieldCheck size={18} />
             <p>
-              <strong>خصوصية المعاينة:</strong> لا يُحفظ النص الذي تكتبه ولا يظهر
-              في لوحة الإدارة العامة. بعد الضغط يُمسح، وتُضاف رسالة توضيحية جاهزة
-              بدلًا منه لمعاينة دورة المراجعة.
+              <strong>تنبيه:</strong> في هذه النسخة لا تصل رسالتك إلى المدرسة أو
+              المعلمة، ولا يُحفظ النص الذي تكتبينه. للتواصل الفعلي أرسلي ملاحظتك
+              إلى معلمتك مباشرة.
             </p>
           </div>
           <form className="form-grid" onSubmit={submit}>
@@ -97,7 +97,7 @@ export default function Feedback() {
                 id="feedback-details"
                 value={details}
                 onChange={event => setDetails(event.target.value)}
-                placeholder={type === "مراجعة مصدر" ? "اذكر ما تريد تصحيحه، مثل سنة الطبعة أو الصف أو الفصل، دون بيانات شخصية." : "جرّب كتابة تفاصيل عامة دون معلومات شخصية"}
+                placeholder={type === "مراجعة مصدر" ? "اذكري ما تريدين تصحيحه، مثل سنة الطبعة أو الصف أو الفصل، دون بيانات شخصية." : "اكتبي تفاصيل عامة دون معلومات شخصية"}
                 required
                 maxLength={1500}
               />

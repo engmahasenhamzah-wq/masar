@@ -102,6 +102,53 @@ export function answerIsCorrect(
   return correctIds.every(id => selected.has(id));
 }
 
+/**
+ * تُكتب الأرقام في الواجهة بالأرقام الإنجليزية (0–9) لتطابق المعادلات والكتاب.
+ * يُبقي الاسم كما هو حتى لا تتغير الاستدعاءات القديمة.
+ */
 export function formatArabicNumber(value: number): string {
-  return new Intl.NumberFormat("ar-JO").format(value);
+  return new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(
+    value
+  );
+}
+
+type CountForms = {
+  /** المفرد: سؤال */
+  one: string;
+  /** المثنى: سؤالان */
+  two: string;
+  /** الجمع من 3 إلى 10: أسئلة */
+  few: string;
+  /** التمييز من 11 فأكثر: سؤالًا */
+  many: string;
+  /** صيغة الصفر: لا توجد أسئلة */
+  zero?: string;
+  /** صفة المفرد المؤنث أو المذكر: «واحد» أو «واحدة» */
+  oneSuffix?: string;
+};
+
+/** صياغة العدد والمعدود بالعربية: سؤال واحد، سؤالان، 3 أسئلة، 11 سؤالًا. */
+export function formatCount(value: number, forms: CountForms): string {
+  const n = Math.abs(Math.trunc(value));
+  if (n === 0) return forms.zero ?? `0 ${forms.few}`;
+  if (n === 1) return `${forms.one} ${forms.oneSuffix ?? "واحد"}`;
+  if (n === 2) return forms.two;
+  const mod100 = n % 100;
+  if (mod100 >= 3 && mod100 <= 10) return `${formatArabicNumber(n)} ${forms.few}`;
+  if (mod100 === 1 || mod100 === 2 || mod100 === 0) {
+    return `${formatArabicNumber(n)} ${forms.one}`;
+  }
+  return `${formatArabicNumber(n)} ${forms.many}`;
+}
+
+export const QUESTION_FORMS: CountForms = {
+  one: "سؤال",
+  two: "سؤالان",
+  few: "أسئلة",
+  many: "سؤالًا",
+  zero: "لا توجد أسئلة",
+};
+
+export function formatQuestionCount(value: number): string {
+  return formatCount(value, QUESTION_FORMS);
 }

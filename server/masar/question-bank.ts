@@ -167,7 +167,7 @@ const bookQuestionBank: InternalBookQuestion[] = [
       correctIds: ["d"],
       multiple: false,
       explanation:
-        "عند x=3 تعطي المعادلتان y=0، لذلك الزوج (3,0) يحقق النظام.",
+        "نساوي بين المعادلتين: x² − 5x + 6 = −x² + 2x + 3، فتصبح 2x² − 7x + 3 = 0، أي (2x − 1)(x − 3) = 0، ومنها x = 3 أو x = 1/2.\nعند x = 3 يكون y = 9 − 15 + 6 = 0، وعند x = 1/2 يكون y = 15/4. إذن للنظام حلّان: (3, 0) و(1/2, 15/4)، والموجود بين الخيارات هو (3, 0).",
     },
     31,
     "اختبار نهاية الوحدة",
@@ -792,6 +792,18 @@ function emptyNotice(input: SelfTestOptionsInput, hasMatchingScope: boolean): st
   return `لا توجد أسئلة متاحة تطابق النطاق المحدد${academicYearLabel}.`;
 }
 
+/** سؤال واحد، سؤالان، 3 أسئلة، 11 سؤالًا — بالأرقام الإنجليزية. */
+export function arabicQuestionCount(value: number): string {
+  const n = Math.abs(Math.trunc(value));
+  if (n === 0) return "لا توجد أسئلة";
+  if (n === 1) return "سؤال واحد";
+  if (n === 2) return "سؤالان";
+  const mod100 = n % 100;
+  if (mod100 >= 3 && mod100 <= 10) return `${n} أسئلة`;
+  if (mod100 === 0 || mod100 === 1 || mod100 === 2) return `${n} سؤال`;
+  return `${n} سؤالًا`;
+}
+
 function shuffleCopy<T>(items: readonly T[], random: () => number): T[] {
   const shuffled = [...items];
   for (let index = shuffled.length - 1; index > 0; index -= 1) {
@@ -827,7 +839,7 @@ export function selectBookQuestions(
   const selectedDifficultyLevels = new Set(
     input.difficultyLevels?.length
       ? input.difficultyLevels
-      : ["advanced"]
+      : ["medium", "advanced"]
   );
   const candidates = scopedQuestions.filter(
     question =>
@@ -853,9 +865,9 @@ export function selectBookQuestions(
     notice = "لا توجد أسئلة تطابق المهارات ومستوى الصعوبة المحددين في هذه الوحدة.";
   } else if (questions.length < input.questionCount) {
     notice =
-      `المتاح ${questions.length} من ${input.questionCount} سؤالًا مطلوبًا لهذا النطاق. لم نكمل العدد من وحدة أو مسار أو مصدر آخر.`;
+      `تم تجهيز ${arabicQuestionCount(questions.length)} فقط، لأن هذا هو المتاح في النطاق المحدد (المطلوب ${input.questionCount}). لم نكمل العدد من وحدة أو مسار آخر.`;
   } else {
-    notice = `تم تجهيز ${questions.length} سؤالًا من النطاق المحدد.`;
+    notice = `تم تجهيز ${arabicQuestionCount(questions.length)} من النطاق المحدد.`;
   }
 
   return {

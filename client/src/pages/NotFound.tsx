@@ -22,12 +22,12 @@ export default function NotFound() {
             className="eyebrow"
             style={{ justifyContent: "center", marginTop: ".8rem" }}
           >
-            ٤٠٤
+            404
           </span>
           <h1 style={{ fontFamily: "Cairo, sans-serif" }}>
             هذا المسار غير موجود
           </h1>
-          <p>تحقق من عنوان الصفحة أو عد إلى الرئيسية لتختار مسارًا متاحًا.</p>
+          <p>تحققي من عنوان الصفحة أو عودي إلى الرئيسية لتختاري مسارًا متاحًا.</p>
           <Link
             href="/"
             className="btn btn-primary"

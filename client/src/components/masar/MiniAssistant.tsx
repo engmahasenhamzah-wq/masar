@@ -2,6 +2,9 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { LoaderCircle, MessageCircle, Send, X } from "lucide-react";
 import { useMasar } from "@/contexts/MasarContext";
 import { sendMasarChat, type AssistantMessage } from "@/lib/assistant-api";
+import { Streamdown } from "streamdown";
+import MathText from "@/components/masar/MathText";
+import { normalizeMathMarkdown } from "@/lib/math-text";
 
 export default function MiniAssistant() {
   const { studyScope } = useMasar();
@@ -62,7 +65,7 @@ export default function MiniAssistant() {
       <p className="mini-assistant-notice">يستخدم مساعد مسار استرجاعًا محليًا لمحتوى الكتاب حيث تتوفر مطابقة. إن لم يظهر سند موثق في سياق السؤال، سيصرح المساعد بذلك.</p>
       <div className="mini-assistant-messages" aria-live="polite">
         {messages.length === 0 && <p className="mini-assistant-empty">اكتبي سؤالًا قصيرًا. يمكنك فتح المساعد الكامل للصور والتلميحات والشرح المفصل.</p>}
-        {messages.map((message, index) => <p key={`${index}-${message.role}`} className={`mini-message mini-${message.role}`}><span>{message.role === "user" ? "أنتِ" : "مساعد مسار"}</span>{message.content}</p>)}
+        {messages.map((message, index) => <div key={`${index}-${message.role}`} className={`mini-message mini-${message.role}`}><span>{message.role === "user" ? "أنتِ" : "مساعد مسار"}</span>{message.role === "assistant" ? <div className="assistant-markdown"><Streamdown>{normalizeMathMarkdown(message.content)}</Streamdown></div> : <MathText text={message.content} />}</div>)}
         {busy && <p className="mini-message mini-assistant-status"><LoaderCircle size={16} className="mini-spin"/> جارٍ إعداد الرد…</p>}
       </div>
       {error && <p className="mini-assistant-error" role="alert">{error}</p>}

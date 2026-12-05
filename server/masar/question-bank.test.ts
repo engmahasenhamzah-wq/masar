@@ -43,7 +43,7 @@ describe("grade 10 student-book question bank", () => {
 
   it("renders local mathematics digits, variables, and trigonometric ratios in Latin notation", () => {
     const question = selectBookQuestions(
-      makeInput({ category: "international", unit: "الدائرة" })
+      makeInput({ category: "international", unit: "حساب المثلثات" })
     ).questions.find(item => item.id === "marwa-g10-p13-q9");
     expect(question).toBeDefined();
     expect(question?.prompt).toContain("4 سم");

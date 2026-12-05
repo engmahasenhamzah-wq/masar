@@ -144,21 +144,36 @@ export function normalizeShortText(value: string) {
     .trim();
 }
 
-function guidanceFor(diagnosis: AnswerDiagnosis) {
+function guidanceFor(diagnosis: AnswerDiagnosis, question?: TestQuestion) {
+  const skill = question?.skill ? `«${question.skill}»` : "هذه المهارة";
+  const hasChoices = Boolean(question?.choices?.length);
   switch (diagnosis) {
     case "skipped":
-      return "اكتبي المعطيات والمطلوب أولًا، ثم حاولي الحل خطوةً خطوة.";
+      return `اكتبي المعطيات والمطلوب أولًا، ثم ابدئي بأول خطوة في مهارة ${skill}.`;
     case "incomplete":
       return "أعيدي قراءة شرط السؤال وتحققي من كل اختيار صحيح قبل الانتقال.";
     case "extra_choices":
       return "اختبري كل اختيار على حدة بالقاعدة المناسبة.";
     case "wrong":
-      return "اكتبي القاعدة أو العلاقة، عوّضي المعطيات، ثم راجعي الناتج.";
+      return hasChoices
+        ? `في مهارة ${skill}: عوّضي الخيار الذي اخترتِه في المعطيات لتري أين يختل الشرط، ثم قارني خطواتك بالشرح أعلاه.`
+        : `في مهارة ${skill}: اكتبي القاعدة المستخدمة، وعوّضي المعطيات، ثم تحققي من الناتج بالتعويض.`;
     case "correct":
-      return "ثبّتي الطريقة بكتابة القاعدة والخطوة التي أوصلتك إلى الإجابة.";
+      return hasChoices
+        ? `أحسنتِ. للتثبيت: حلّي السؤال دون النظر إلى الخيارات، ثم تحققي بالتعويض.`
+        : `أحسنتِ. ثبّتي مهارة ${skill} بكتابة القاعدة والخطوة التي أوصلتك إلى الإجابة.`;
     case "self_review":
       return "قارني خطواتك بنموذج الإجابة وناقشي موضع الحل مع مساعد مسار عند الحاجة.";
   }
+}
+
+/** سؤال واحد، سؤالان، 3 أسئلة، 11 سؤالًا */
+function questionCount(value: number) {
+  if (value === 1) return "سؤال واحد";
+  if (value === 2) return "سؤالين";
+  const mod100 = value % 100;
+  if (mod100 >= 3 && mod100 <= 10) return `${value} أسئلة`;
+  return `${value} سؤالًا`;
 }
 
 function responseType(question: TestQuestion) {
@@ -248,7 +263,7 @@ export function buildQuizReport(
       subjective,
       diagnosis,
       diagnosisLabel: diagnosisLabels[diagnosis],
-      guidance: guidanceFor(diagnosis),
+      guidance: guidanceFor(diagnosis, question),
     };
     if (reviewAllowed) {
       item.review = {
@@ -291,10 +306,10 @@ export function buildQuizReport(
     percentage: value.total ? Math.round((value.correct / value.total) * 100) : 0,
   }));
   const recommendations = skills.filter(skill => skill.correct < skill.total).map(
-    skill => `راجعي مهارة «${skill.name}» من خلال ${skill.total} سؤال في هذه المحاولة، ثم أعيدي التدريب.`
+    skill => `راجعي مهارة «${skill.name}» (${questionCount(skill.total)} في هذه المحاولة)، ثم أعيدي التدريب.`
   );
-  if (unansweredCount > 0) recommendations.push(`أكملي ${unansweredCount} سؤال متروك بعد قراءة المطلوب بهدوء.`);
-  if (subjective.length) recommendations.push(`راجعي ذاتيًا ${subjective.length} سؤال إنشائي بمقارنة خطواتك مع نموذج الإجابة.`);
+  if (unansweredCount > 0) recommendations.push(`أكملي ${unansweredCount === 1 ? "السؤال المتروك" : `الأسئلة المتروكة (${unansweredCount})`} بعد قراءة المطلوب بهدوء.`);
+  if (subjective.length) recommendations.push(`راجعي ذاتيًا الأسئلة الإنشائية (${subjective.length}) بمقارنة خطواتك مع نموذج الإجابة.`);
   if (!recommendations.length && gradable.length) recommendations.push("واصلي إلى عينة جديدة مع كتابة خطوات الحل لاختيار الطريقة بثبات.");
 
   return {
